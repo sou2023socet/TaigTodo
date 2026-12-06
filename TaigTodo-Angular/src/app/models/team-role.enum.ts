@@ -1,0 +1,7 @@
+export enum TeamRole {
+  OWNER = 'OWNER',
+  ADMIN = 'ADMIN',
+  DEVELOPER = 'DEVELOPER',
+  TESTER = 'TESTER',
+  DESIGNER = 'DESIGNER'
+}

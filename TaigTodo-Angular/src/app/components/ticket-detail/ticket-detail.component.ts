@@ -1,0 +1,157 @@
+import { Component, OnInit, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { TodoService } from '../../services/todo.service';
+import { AuthService } from '../../services/auth.service';
+import { Todo } from '../../models/todo.interface';
+import { TicketComment } from '../../models/comment.interface';
+import { WorkflowStatus } from '../../models/workflow-status.interface';
+import { WorkflowStatusService } from '../../services/workflow-status.service';
+import { safeInternalReturnUrl } from '../../utils/return-url';
+import { IconComponent } from '../icon/icon.component';
+import { ToastService } from '../../services/toast.service';
+
+@Component({
+  selector: 'app-ticket-detail',
+  standalone: true,
+  imports: [CommonModule, FormsModule, IconComponent],
+  templateUrl: './ticket-detail.component.html'
+})
+export class TicketDetailComponent implements OnInit {
+  ticket = signal<Todo | null>(null);
+  comments = signal<TicketComment[]>([]);
+  commentBody = '';
+  loading = signal(true);
+  savingComment = signal(false);
+  savingStatus = signal(false);
+  selectedStatus = signal<string | null>(null);
+  error = signal<string | null>(null);
+  statuses = signal<WorkflowStatus[]>([]);
+  returnUrl = signal('/dashboard');
+  returnLabel = signal('Back to dashboard');
+  private hasRequestedReturnUrl = false;
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private todoService: TodoService,
+    private workflowStatusService: WorkflowStatusService,
+    private toastService: ToastService
+  ) {}
+
+  ngOnInit(): void {
+    const requestedReturnUrl = safeInternalReturnUrl(
+      this.route.snapshot.queryParamMap.get('returnUrl'),
+      ''
+    );
+    this.hasRequestedReturnUrl = !!requestedReturnUrl;
+    this.updateReturnDestination(requestedReturnUrl || '/dashboard');
+
+    this.workflowStatusService.list().subscribe({
+      next: statuses => this.statuses.set(statuses),
+      error: err => this.error.set(err?.error?.message || 'Unable to load ticket statuses.')
+    });
+    const id = this.route.snapshot.paramMap.get('id');
+    if (!id) {
+      this.router.navigateByUrl(this.returnUrl());
+      return;
+    }
+    this.todoService.getTodoById(id).subscribe({
+      next: ticket => {
+        this.ticket.set(ticket);
+        if (!this.hasRequestedReturnUrl) {
+          this.updateReturnDestination(this.router.serializeUrl(
+            this.router.createUrlTree(['/projects', ticket.section, 'dashboard'])
+          ));
+        }
+        this.selectedStatus.set(ticket.status);
+        this.loading.set(false);
+        this.loadComments(id);
+      },
+      error: err => {
+        this.error.set(err.error?.message || 'Unable to load ticket.');
+        this.loading.set(false);
+      }
+    });
+  }
+
+  loadComments(ticketId: string): void {
+    this.todoService.getComments(ticketId).subscribe({
+      next: comments => this.comments.set(comments),
+      error: err => this.error.set(err.error?.message || 'Unable to load comments.')
+    });
+  }
+
+  addComment(): void {
+    const ticket = this.ticket();
+    if (!ticket || !this.commentBody.trim()) return;
+    this.savingComment.set(true);
+    this.todoService.addComment(ticket.id, this.commentBody.trim()).subscribe({
+      next: comment => {
+        this.comments.update(comments => [...comments, comment]);
+        this.commentBody = '';
+        this.savingComment.set(false);
+      },
+      error: err => {
+        this.error.set(err.error?.message || 'Unable to add comment.');
+        this.savingComment.set(false);
+      }
+    });
+  }
+
+  updateStatus(): void {
+    const ticket = this.ticket();
+    const status = this.selectedStatus();
+    if (!ticket || !status || status === ticket.status || this.savingStatus()) return;
+
+    this.savingStatus.set(true);
+    this.error.set(null);
+    this.todoService.updateTodoStatus(ticket.id, status).subscribe({
+      next: updatedTicket => {
+        this.ticket.set(updatedTicket);
+        this.selectedStatus.set(updatedTicket.status);
+        this.savingStatus.set(false);
+        this.toastService.show('Ticket status updated.');
+      },
+      error: err => {
+        this.savingStatus.set(false);
+        this.selectedStatus.set(ticket.status);
+        this.error.set(err.error?.message || 'Unable to update ticket status.');
+      }
+    });
+  }
+
+  formatDate(dateString: string): string {
+    return new Date(dateString).toLocaleString();
+  }
+
+  goBack(): void {
+    if (window.history.length > 1) {
+      window.history.back();
+      return;
+    }
+
+    void this.router.navigateByUrl(this.returnUrl());
+  }
+
+  getStatusLabel(value: string): string {
+    return value.replace(/_/g, ' ');
+  }
+
+  private updateReturnDestination(url: string): void {
+    this.returnUrl.set(url);
+    const path = url.split(/[?#]/, 1)[0];
+    this.returnLabel.set(
+      path === '/projects'
+        ? 'Back to projects'
+        : path.endsWith('/backlog')
+          ? 'Back to backlog'
+          : path === '/dashboard'
+            ? 'Back to dashboard'
+            : path.startsWith('/projects/') && path.endsWith('/dashboard')
+              ? 'Back to project dashboard'
+              : 'Back'
+    );
+  }
+}

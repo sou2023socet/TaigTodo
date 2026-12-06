@@ -1,0 +1,15 @@
+<div class="modal-backdrop" (click)="cancelled.emit()">
+  <section class="modal-card modal-card-small confirm-dialog" role="alertdialog" aria-modal="true"
+    aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-message"
+    (click)="$event.stopPropagation()">
+    <div class="confirm-dialog-icon"><app-icon name="warning"></app-icon></div>
+    <div class="confirm-dialog-copy">
+      <h2 id="confirm-dialog-title">{{ title }}</h2>
+      <p id="confirm-dialog-message">{{ message }}</p>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="button button-secondary" autofocus (click)="cancelled.emit()">Cancel</button>
+      <button type="button" class="button button-danger" (click)="confirmed.emit()">{{ confirmLabel }}</button>
+    </div>
+  </section>
+</div>

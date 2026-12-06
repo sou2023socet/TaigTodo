@@ -1,0 +1,19 @@
+<router-outlet></router-outlet>
+<app-toast></app-toast>
+
+<div *ngIf="unauthorizedSession.remainingSeconds() as remainingSeconds" class="session-expired-backdrop">
+  <section class="session-expired-dialog" role="alertdialog" aria-modal="true"
+    aria-labelledby="session-expired-title" aria-describedby="session-expired-message">
+    <div class="session-expired-icon" aria-hidden="true">!</div>
+    <p class="session-expired-eyebrow">Session security</p>
+    <h1 id="session-expired-title">Your session has expired</h1>
+    <p id="session-expired-message">
+      You are no longer authorized. You will be signed out in
+      <strong aria-live="assertive">{{ remainingSeconds }}</strong>
+      {{ remainingSeconds === 1 ? 'second' : 'seconds' }}.
+    </p>
+    <button class="button button-primary" type="button" autofocus (click)="unauthorizedSession.signOutNow()">
+      Sign out now
+    </button>
+  </section>
+</div>

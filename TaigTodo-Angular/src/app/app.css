@@ -1,0 +1,76 @@
+.session-expired-backdrop {
+  position: fixed;
+  z-index: 10000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, .62);
+  backdrop-filter: blur(5px);
+}
+
+.session-expired-dialog {
+  width: min(100%, 430px);
+  padding: 30px;
+  color: var(--ink, #172033);
+  text-align: center;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: 20px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .28);
+}
+
+.session-expired-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 16px;
+  place-items: center;
+  color: #b42318;
+  font-size: 26px;
+  font-weight: 800;
+  background: #fee4e2;
+  border-radius: 50%;
+}
+
+.session-expired-eyebrow {
+  margin: 0 0 7px;
+  color: var(--muted, #667085);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.session-expired-dialog h1 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -.03em;
+}
+
+.session-expired-dialog > p:not(.session-expired-eyebrow) {
+  margin: 12px 0 22px;
+  color: var(--muted, #667085);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.session-expired-dialog strong {
+  display: inline-grid;
+  min-width: 30px;
+  color: var(--ink, #172033);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.session-expired-dialog .button {
+  min-height: 44px;
+  width: 100%;
+}
+
+@media (max-width: 480px) {
+  .session-expired-dialog {
+    padding: 24px 20px;
+    border-radius: 16px;
+  }
+}

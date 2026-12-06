@@ -1,0 +1,10 @@
+export enum TicketType {
+  BUG = 'BUG',
+  DEFECT = 'DEFECT',
+  UI_UX = 'UI_UX',
+  BACKEND = 'BACKEND',
+  REDESIGN = 'REDESIGN',
+  REFORMATION = 'REFORMATION',
+  FEATURE = 'FEATURE',
+  TASK = 'TASK'
+}

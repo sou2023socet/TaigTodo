@@ -1,0 +1,64 @@
+<main class="content">
+  <header class="page-header backlog-page-header">
+    <div>
+      <p class="eyebrow"><a routerLink="/projects">Projects</a> / {{ projectName }} / Tasks</p>
+      <h1>{{ projectName }} Tasks</h1>
+      <p class="page-description">A focused view of tickets by delivery status.</p>
+    </div>
+    <!-- <a class="button button-primary" routerLink="/dashboard" [queryParams]="{ returnUrl: currentReturnUrl }">All work</a> -->
+  </header>
+
+  <nav class="project-tabs" aria-label="Project navigation">
+    <a class="project-tab" [routerLink]="['/projects', projectName, 'dashboard']">Dashboard</a>
+    <a class="project-tab active" [routerLink]="['/projects', projectName, 'backlog']">Tasks</a>
+    <a class="project-tab" [routerLink]="['/projects', projectName, 'settings']"
+      [queryParams]="{ returnUrl: currentReturnUrl }">Project settings</a>
+    <span class="project-tab-count">{{ totalTickets() }} tickets</span>
+  </nav>
+
+  <form class="backlog-filters" (ngSubmit)="applyFilters()">
+    <input [(ngModel)]="search" name="search" aria-label="Search backlog" placeholder="Search tickets">
+    <select [(ngModel)]="selectedStatus" name="status" aria-label="Filter by status">
+      <option value="">All statuses</option>
+      <option *ngFor="let status of statuses()" [value]="status.key">{{ status.label }}</option>
+    </select>
+    <button class="button button-secondary" type="submit">Apply filters</button>
+    <button *ngIf="search || selectedStatus" class="button button-quiet" type="button" (click)="search = ''; selectedStatus = ''; applyFilters()">Clear</button>
+  </form>
+  <p *ngIf="!selectedStatus" class="backlog-drag-hint">Drag a ticket to another status column to update it.</p>
+  <p *ngIf="selectedStatus" class="backlog-drag-hint">Clear the status filter to move tickets between columns.</p>
+
+  <p *ngIf="error()" class="alert alert-error">{{ error() }}</p>
+  <div *ngIf="loading()" class="empty-state"><span class="spinner spinner-dark"></span><p>Loading backlog…</p></div>
+  <p *ngIf="!loading() && !tickets().length" class="empty-state backlog-empty">No tickets match this view. Try clearing filters or add tickets from the workspace overview.</p>
+
+  <div *ngIf="!loading()" class="backlog-board">
+    <section *ngFor="let status of statuses()" class="backlog-column"
+      [class.drop-target]="dropTargetStatus() === status.key && !selectedStatus"
+      (dragover)="allowTicketDrop($event, status.key)"
+      (drop)="dropTicket($event, status.key); dropTargetStatus.set(null)">
+      <header class="backlog-column-heading">
+        <span class="status-dot" [style.background]="status.color" [ngClass]="statusClass(status.key)"></span>
+        <h2>{{ status.label }}</h2>
+        <span class="column-count">{{ getTickets(status.key).length }}</span>
+      </header>
+      <p *ngIf="!getTickets(status.key).length" class="column-empty">No tickets</p>
+      <article *ngFor="let ticket of getTickets(status.key)" class="backlog-ticket"
+        [class.ticket-dragging]="draggingTicketId() === ticket.id"
+        [class.ticket-updating]="updatingTicketId() === ticket.id"
+        [attr.draggable]="!selectedStatus && !updatingTicketId()"
+        (dragstart)="startTicketDrag($event, ticket)"
+        (dragend)="finishTicketDrag()">
+        <div class="backlog-ticket-meta"><span class="badge ticket-type">{{ ticket.ticketType || 'TASK' }}</span><span>{{ ticket.priority }}</span></div>
+        <a [routerLink]="['/ticket', ticket.id]" [queryParams]="{ returnUrl: currentReturnUrl }">{{ ticket.topic }}</a>
+        <div class="backlog-ticket-footer"><span>{{ ticket.assigneeUsername || 'Unassigned' }}</span><time>{{ ticket.createdAt | date:'mediumDate' }}</time></div>
+      </article>
+    </section>
+  </div>
+
+  <footer *ngIf="!loading() && totalTickets()" class="pagination">
+    <button class="button button-quiet" type="button" [disabled]="currentPage === 0" (click)="changePage(currentPage - 1)"><app-icon name="arrow-left"></app-icon> Previous</button>
+    <span>Page {{ currentPage + 1 }} of {{ totalPages() }}</span>
+    <button class="button button-quiet" type="button" [disabled]="currentPage >= totalPages() - 1" (click)="changePage(currentPage + 1)">Next <app-icon name="arrow-right"></app-icon></button>
+  </footer>
+</main>
