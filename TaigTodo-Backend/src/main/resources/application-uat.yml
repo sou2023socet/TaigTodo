@@ -1,0 +1,10 @@
+spring:
+  config:
+    activate:
+      on-profile: uat
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:validate}
+
+app:
+  seed-sample-data: false

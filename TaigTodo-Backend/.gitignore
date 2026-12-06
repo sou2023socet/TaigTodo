@@ -1,0 +1,31 @@
+# Ignore compiled bytecode folder
+/target/
+/uploads/
+
+# Ignore temp data and cookies
+cookies.txt
+.metadata/
+
+# Ignore log files
+*.log
+/logs/
+
+# Ignore local OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+
+# Ignore local environment secrets
+.env
+.env.*
+!.env.example
+
+# Security: Ignore SSL/TLS private keys if they are inside resources
+src/main/resources/*.p12
+src/main/resources/*.pem
+src/main/resources/*.jks
+
+# IDE metadata
+.idea/
+.vscode/

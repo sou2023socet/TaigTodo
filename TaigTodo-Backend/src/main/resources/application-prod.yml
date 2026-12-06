@@ -1,0 +1,16 @@
+spring:
+  config:
+    activate:
+      on-profile: prod
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:validate}
+
+app:
+  seed-sample-data: false
+
+logging:
+  level:
+    com.example.todolist: INFO
+    org.springframework.security: WARN
+    org.springframework.web: WARN

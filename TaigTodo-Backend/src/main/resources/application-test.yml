@@ -1,0 +1,17 @@
+spring:
+  config:
+    activate:
+      on-profile: test
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/taigtodo_test}
+
+app:
+  seed-sample-data: false
+
+logging:
+  level:
+    com.example.todolist: WARN
