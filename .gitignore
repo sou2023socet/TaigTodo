@@ -1,0 +1,39 @@
+# Java and Spring build outputs
+**/target/
+**/build/
+*.class
+
+# Angular and Node build outputs
+**/node_modules/
+**/dist/
+**/out-tsc/
+**/.angular/cache/
+**/coverage/
+npm-debug.log*
+yarn-error.log*
+
+# Local configuration and secrets
+**/.env
+**/.env.*
+!**/.env.example
+**/*.p12
+**/*.jks
+**/*.key
+**/*.pem
+
+# Runtime data
+**/uploads/
+**/logs/
+**/*.log
+**/cookies.txt
+**/.metadata/
+
+# Editor and operating-system files
+**/.idea/
+**/*.swp
+**/*.tmp
+**/.DS_Store
+**/Thumbs.db
+
+TaigTodo-Angular
+TaigTodo-Backend
