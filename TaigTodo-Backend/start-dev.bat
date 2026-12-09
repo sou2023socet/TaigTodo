@@ -8,8 +8,8 @@ if errorlevel 1 (
     exit /b 1
 )
 
-if not exist ".env" (
-    echo Copy .env.example to .env and configure database and secret values.
+if not exist ".env.dev" (
+    echo Copy .env.example to .env.dev and configure database and secret values.
     exit /b 1
 )
 

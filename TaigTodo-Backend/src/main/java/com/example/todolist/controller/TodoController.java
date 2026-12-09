@@ -7,6 +7,7 @@ import com.example.todolist.dto.SectionResponse;
 import com.example.todolist.dto.TodoRequest;
 import com.example.todolist.dto.StatusUpdateRequest;
 import com.example.todolist.mapper.SectionMapper;
+import com.example.todolist.model.AccountStatus;
 import com.example.todolist.model.Todo;
 import com.example.todolist.model.UserAccount;
 import com.example.todolist.model.Priority;
@@ -124,7 +125,8 @@ public class TodoController {
     @PostMapping
     public ResponseEntity<ApiResponse<Todo>> createTodo(@Valid @RequestBody TodoRequest request, Authentication authentication) {
         String tenantId = tenantIdFrom(authentication);
-        if (!authService.hasPermission(authentication.getName(), tenantId, Permission.CREATE_TICKET)) {
+        UserAccount actor = authService.findByUsernameOrEmailAndTenantId(authentication.getName(), tenantId);
+        if (!authService.hasPermission(actor, Permission.CREATE_TICKET)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(ApiResponse.error(403, "You do not have permission to create tickets", null, java.time.Instant.now().toString()));
         }
@@ -133,6 +135,26 @@ public class TodoController {
             if (!projectAccessService.canAccessProject(tenantId, authentication.getName(), request.getSection())) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(ApiResponse.error(404, "Project not found", null, java.time.Instant.now().toString()));
+            }
+            if (!workspaceRoleService.canCreateAtStatus(actor, request.getStatus())) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(ApiResponse.error(403, "You do not have permission to create tickets in this status", null, java.time.Instant.now().toString()));
+            }
+            if (request.getAssigneeUsername() != null && !request.getAssigneeUsername().isBlank()) {
+                UserAccount assignee;
+                try {
+                    assignee = authService.findByUsernameOrEmailAndTenantId(
+                            request.getAssigneeUsername().trim(), tenantId);
+                } catch (IllegalArgumentException ex) {
+                    return ResponseEntity.badRequest()
+                            .body(ApiResponse.error(400, "Assignee is not available for this project", null, java.time.Instant.now().toString()));
+                }
+                if (assignee.getAccountStatus() != AccountStatus.ACTIVE
+                        || !projectAccessService.canAccessProject(tenantId, assignee.getUsername(), request.getSection())) {
+                    return ResponseEntity.badRequest()
+                            .body(ApiResponse.error(400, "Assignee is not available for this project", null, java.time.Instant.now().toString()));
+                }
+                request.setAssigneeUsername(assignee.getUsername());
             }
             Todo createdTodo = todoService.createTodo(request, tenantId, authentication.getName());
             logger.info("Todo created successfully with ID: {} for tenant: {}", createdTodo.getId(), tenantId);

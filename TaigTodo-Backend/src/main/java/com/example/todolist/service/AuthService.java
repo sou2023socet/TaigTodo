@@ -150,6 +150,10 @@ public class AuthService {
 
     public boolean hasPermission(String username, String tenantId, Permission permission) {
         UserAccount member = findByUsernameOrEmailAndTenantId(username, tenantId);
+        return hasPermission(member, permission);
+    }
+
+    public boolean hasPermission(UserAccount member, Permission permission) {
         return member.getAccountStatus() == AccountStatus.ACTIVE
                 && workspaceRoleService.effectivePermissions(member).contains(permission);
     }

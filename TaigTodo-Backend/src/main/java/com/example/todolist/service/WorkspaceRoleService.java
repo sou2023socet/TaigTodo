@@ -101,14 +101,29 @@ public class WorkspaceRoleService {
     }
 
     public boolean canChangeStatus(UserAccount user, String status) {
+        return canChangeStatus(user, workflowStatusService.requireStatus(user.getTenantId(), status));
+    }
+
+    public boolean canCreateAtStatus(UserAccount user, String status) {
+        List<WorkflowStatus> statuses = workflowStatusService.list(user.getTenantId());
+        WorkflowStatus targetStatus = statuses.stream()
+                .filter(candidate -> candidate.getKey().equals(status))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unknown ticket status"));
+        if (!targetStatus.isCompleted() && !statuses.isEmpty() && statuses.get(0).getKey().equals(status)) {
+            return true;
+        }
+        return canChangeStatus(user, targetStatus);
+    }
+
+    private boolean canChangeStatus(UserAccount user, WorkflowStatus targetStatus) {
         Set<Permission> permissions = effectivePermissions(user);
-        WorkflowStatus targetStatus = workflowStatusService.requireStatus(user.getTenantId(), status);
         Permission required = targetStatus.isCompleted() ? Permission.CLOSE_TICKET : Permission.EDIT_TICKET;
         if (!permissions.contains(required)) return false;
         if ("OWNER".equals(roleName(user.getRole()))) return true;
         WorkspaceRole role = requireRole(user.getTenantId(), roleName(user.getRole()));
         Set<String> allowedStatuses = role.getStatusPermissions();
-        return allowedStatuses == null || allowedStatuses.isEmpty() || allowedStatuses.contains(status);
+        return allowedStatuses == null || allowedStatuses.isEmpty() || allowedStatuses.contains(targetStatus.getKey());
     }
 
     public static String roleName(String role) {

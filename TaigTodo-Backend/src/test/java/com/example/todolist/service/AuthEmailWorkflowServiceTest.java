@@ -15,8 +15,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -33,7 +31,7 @@ class AuthEmailWorkflowServiceTest {
     @Mock private AuthTokenRepository tokenRepository;
     @Mock private AuthTokenConsumer tokenConsumer;
     @Mock private UserRepository userRepository;
-    @Mock private JavaMailSender mailSender;
+    @Mock private EmailDeliveryService emailDeliveryService;
     @Mock private JwtTokenProvider jwtTokenProvider;
 
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
@@ -42,7 +40,7 @@ class AuthEmailWorkflowServiceTest {
     @BeforeEach
     void setUp() {
         workflow = new AuthEmailWorkflowService(
-                tokenRepository, tokenConsumer, userRepository, mailSender, passwordEncoder,
+                tokenRepository, tokenConsumer, userRepository, emailDeliveryService, passwordEncoder,
                 jwtTokenProvider, "http://localhost:4200", "no-reply@example.com");
     }
 
@@ -60,12 +58,12 @@ class AuthEmailWorkflowServiceTest {
 
         AuthResponse challengeResponse = workflow.startLogin(user);
         ArgumentCaptor<AuthToken> challengeCaptor = ArgumentCaptor.forClass(AuthToken.class);
-        ArgumentCaptor<SimpleMailMessage> emailCaptor = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(tokenRepository).save(challengeCaptor.capture());
-        verify(mailSender).send(emailCaptor.capture());
+        ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailDeliveryService).send(eq(user.getEmailAddress()), eq("Your TaigTodo sign-in code"), bodyCaptor.capture());
 
         AuthToken challenge = challengeCaptor.getValue();
-        String code = extract(emailCaptor.getValue().getText(), "(?s)is (\\d{6})\\.");
+        String code = extract(bodyCaptor.getValue(), "(?s)is (\\d{6})\\.");
         assertTrue(passwordEncoder.matches(code, challenge.getTokenHash()));
         assertNull(challengeResponse.getToken());
         assertTrue(challengeResponse.isRequiresEmailCode());
@@ -96,12 +94,12 @@ class AuthEmailWorkflowServiceTest {
         workflow.sendVerification(user);
 
         ArgumentCaptor<AuthToken> tokenCaptor = ArgumentCaptor.forClass(AuthToken.class);
-        ArgumentCaptor<SimpleMailMessage> emailCaptor = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(tokenRepository).save(tokenCaptor.capture());
-        verify(mailSender).send(emailCaptor.capture());
+        ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailDeliveryService).send(eq(user.getEmailAddress()), eq("Confirm your TaigTodo email"), bodyCaptor.capture());
 
         AuthToken token = tokenCaptor.getValue();
-        String link = emailCaptor.getValue().getText().lines()
+        String link = bodyCaptor.getValue().lines()
                 .filter(line -> line.contains("/verify-email?token="))
                 .findFirst().orElseThrow();
         String rawToken = link.substring(link.indexOf("token=") + "token=".length());

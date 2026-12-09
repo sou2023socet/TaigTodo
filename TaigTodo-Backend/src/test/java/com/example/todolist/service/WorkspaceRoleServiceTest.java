@@ -65,6 +65,27 @@ class WorkspaceRoleServiceTest {
         assertThat(service.canChangeStatus(member, "COMPLETED")).isFalse();
     }
 
+    @Test
+    void ticketCreationMayStartInInitialStatusButOtherStatusesRequireTransitionPermission() {
+        UserAccount member = member();
+        WorkflowStatus open = status("OPEN", false);
+        WorkflowStatus inProgress = status("IN_PROGRESS", false);
+        WorkflowStatus completed = status("COMPLETED", true);
+        when(workflowStatusService.list("tenant-a")).thenReturn(List.of(open, inProgress, completed));
+
+        assertThat(service.canCreateAtStatus(member, "OPEN")).isTrue();
+        assertThat(service.canCreateAtStatus(member, "IN_PROGRESS")).isFalse();
+        assertThat(service.canCreateAtStatus(member, "COMPLETED")).isFalse();
+
+        role.setStatusPermissions(Set.of("OPEN", "COMPLETED"));
+        member.setPermissions(Set.of(Permission.CLOSE_TICKET));
+        member.setDeniedPermissions(Set.of(Permission.CLOSE_TICKET));
+        assertThat(service.canCreateAtStatus(member, "COMPLETED")).isFalse();
+
+        member.setDeniedPermissions(Set.of());
+        assertThat(service.canCreateAtStatus(member, "COMPLETED")).isTrue();
+    }
+
     private UserAccount member() {
         UserAccount member = new UserAccount();
         member.setTenantId("tenant-a");

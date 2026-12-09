@@ -15,10 +15,11 @@ selected database does not copy or migrate existing data.
 
 ## Configuration
 
-Copy the example environment file before running locally:
+Copy the example to the file for the profile you will run. For local
+development:
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item .env.example .env.dev
 ```
 
 Set `DB_TYPE` to `mongodb`, `postgresql`, or `mysql`.
@@ -52,7 +53,8 @@ creation does not bypass the schema rules of `JPA_DDL_AUTO`.
 
 The application needs a private `JWT_SECRET` (at least 32 characters) and a
 stable, Base64-encoded 32-byte `PROJECT_ACCESS_ENCRYPTION_KEY`. Generate values
-and store them in `.env` or a secret manager; do not commit them. For example:
+and store them in the selected `.env.<profile>` file or a secret manager; do not
+commit them. For example:
 
 ```powershell
 $bytes = New-Object byte[] 48
@@ -68,30 +70,76 @@ SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`,
 `SMTP_FROM`) are required for verification emails, sign-in codes, and password
 recovery. Set `APP_FRONTEND_URL` to the web application's origin.
 
+### CORS and local web access
+
+Each profile configures the complete CORS policy in its matching
+`application-<profile>.yml`. Set `APP_CORS_ALLOWED_ORIGINS` to a comma-separated
+list of exact browser origins (scheme, host, and optional port; paths are
+ignored and wildcards are not accepted). In `uat` and `prod`, it falls back to
+`APP_FRONTEND_URL`. Allowed methods, request headers, exposed headers,
+credentials, and preflight max-age can also be set with `APP_CORS_ALLOWED_METHODS`,
+`APP_CORS_ALLOWED_HEADERS`, `APP_CORS_EXPOSED_HEADERS`,
+`APP_CORS_ALLOW_CREDENTIALS`, and `APP_CORS_MAX_AGE_SECONDS`.
+
+The `dev` profile permits the configured loopback origins from
+`APP_CORS_LOCAL_ORIGINS` by default. `test` has the same local-only defaults.
+
+UAT and production deny local browser origins by default. To explicitly approve
+a local web app connecting directly to those backends, set
+`APP_LOCAL_ACCESS_APPROVED=true` in the backend's external environment and
+configure the exact loopback origins in `APP_CORS_LOCAL_ORIGINS`. This is a
+browser-origin allowlist only; authentication and authorization remain
+required. Turn the approval off when it is no longer needed.
+
+For example, set these values in the backend deployment environment before
+starting the approved UAT or production profile:
+
+```powershell
+$env:APP_LOCAL_ACCESS_APPROVED = "true"
+$env:APP_CORS_LOCAL_ORIGINS = "http://localhost:4200,http://127.0.0.1:4200"
+```
+
+Do not put the approval flag in a development profile file.
+
 ## Spring configuration profiles
 
 The five configuration files are in `src/main/resources`:
 
 | File | Purpose |
 | --- | --- |
-| `application.yml` | Shared settings and database/environment variables |
+| `application.yml` | Shared non-profile settings; does not import an environment file |
 | `application-dev.yml` | Local development; default profile |
 | `application-test.yml` | Test environment defaults |
 | `application-uat.yml` | UAT settings; schema validation enabled by default |
 | `application-prod.yml` | Production settings; schema validation enabled by default |
 
 Choose a profile with `SPRING_PROFILES_ACTIVE=dev|test|uat|prod`. Database
-selection remains independent and uses `DB_TYPE`.
+selection remains independent and uses `DB_TYPE`. The application imports only
+the selected profile's optional environment file: `.env.dev`, `.env.test`,
+`.env.uat`, or `.env.prod`. There is no shared `.env` fallback. Select the
+profile outside its environment file for direct Maven/JAR launches; the default
+profile is `dev`. For example:
+
+```powershell
+Copy-Item .env.example .env.uat
+$env:SPRING_PROFILES_ACTIVE = "uat"
+mvn spring-boot:run
+```
+
+For production, create `.env.prod` from the template and use `start-prod.bat`,
+which selects the `prod` profile. Existing `.env.production` files are no
+longer loaded; migrate their settings privately to `.env.prod`.
 
 ## Start locally
 
-Start the chosen database, configure `.env`, then run from this directory:
+Start the chosen database, configure `.env.dev`, then run from this directory:
 
 ```powershell
 mvn spring-boot:run
 ```
 
-To select another profile for a single run:
+To select another profile for a single run, create its matching environment
+file first:
 
 ```powershell
 mvn spring-boot:run "-Dspring-boot.run.profiles=uat"
@@ -106,31 +154,39 @@ The API listens on `http://localhost:8080`. Health status is available at
 - `build-prod.bat` runs tests and creates the production JAR with Maven.
 - `start-prod.bat` runs the built JAR with the `prod` profile.
 
-Set the database and secret environment variables before using `start-prod.bat`.
+Set production values in `.env.prod` before using `start-prod.bat`.
 
 ## Start with Docker
 
 The default Compose file starts MongoDB, the backend, and the Angular app:
 
 ```powershell
-docker compose up --build -d
-docker compose logs -f backend
+docker compose --env-file .env.dev up --build -d
+docker compose --env-file .env.dev logs -f backend
+```
+
+For another profile, set its name outside the profile file and use that file:
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = "uat"
+docker compose --env-file .env.uat up --build -d
 ```
 
 Open the web app at `http://localhost:4200`; the API is at
-`http://localhost:8080`. Stop the stack with `docker compose down`. The MongoDB
-volume and uploaded profile images are preserved.
+`http://localhost:8080`. Stop the stack with
+`docker compose --env-file .env.dev down`. The MongoDB volume and uploaded
+profile images are preserved.
 
 Use the relational Compose variants to start the full stack with a local
 PostgreSQL or MySQL container:
 
 ```powershell
-docker compose -f docker-compose.postgresql.yml up --build -d
-docker compose -f docker-compose.mysql.yml up --build -d
+docker compose --env-file .env.dev -f docker-compose.postgresql.yml up --build -d
+docker compose --env-file .env.dev -f docker-compose.mysql.yml up --build -d
 ```
 
 Both require `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`,
-`PROJECT_ACCESS_ENCRYPTION_KEY`, and working SMTP settings in `.env`; MySQL
+`PROJECT_ACCESS_ENCRYPTION_KEY`, and working SMTP settings in `.env.dev`; MySQL
 also requires `MYSQL_ROOT_PASSWORD`. These Compose files are for local
 development; production should use managed databases, persistent uploads,
 TLS, and secret management.
@@ -144,8 +200,9 @@ mvn clean verify
 ```
 
 The artifact is `target/todo-backend-0.0.1-SNAPSHOT.jar`. Configure
-`SPRING_PROFILES_ACTIVE=prod`, `DB_TYPE`, database credentials, JWT/encryption
-keys, SMTP, and `APP_FRONTEND_URL` in the deployment environment, then launch:
+`SPRING_PROFILES_ACTIVE=prod`, database credentials, JWT/encryption keys, SMTP,
+and `APP_FRONTEND_URL` in `.env.prod` or the deployment environment, then
+launch:
 
 ```powershell
 java -jar target/todo-backend-0.0.1-SNAPSHOT.jar

@@ -7,6 +7,11 @@ if not exist "target\todo-backend-0.0.1-SNAPSHOT.jar" (
     exit /b 1
 )
 
-if not defined SPRING_PROFILES_ACTIVE set SPRING_PROFILES_ACTIVE=prod
+if not exist ".env.prod" (
+    echo Create .env.prod from .env.example and configure production values.
+    exit /b 1
+)
+
+set SPRING_PROFILES_ACTIVE=prod
 java -jar "target\todo-backend-0.0.1-SNAPSHOT.jar"
 exit /b %errorlevel%

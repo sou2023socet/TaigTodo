@@ -10,8 +10,6 @@ import com.example.todolist.repository.AuthTokenRepository;
 import com.example.todolist.repository.UserRepository;
 import com.example.todolist.security.JwtTokenProvider;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -36,7 +34,7 @@ public class AuthEmailWorkflowService {
     private final AuthTokenRepository tokenRepository;
     private final AuthTokenConsumer tokenConsumer;
     private final UserRepository userRepository;
-    private final JavaMailSender mailSender;
+    private final EmailDeliveryService emailDeliveryService;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final String frontendUrl;
@@ -47,7 +45,7 @@ public class AuthEmailWorkflowService {
             AuthTokenRepository tokenRepository,
             AuthTokenConsumer tokenConsumer,
             UserRepository userRepository,
-            JavaMailSender mailSender,
+            EmailDeliveryService emailDeliveryService,
             PasswordEncoder passwordEncoder,
             JwtTokenProvider jwtTokenProvider,
             @Value("${app.frontend-url}") String frontendUrl,
@@ -55,7 +53,7 @@ public class AuthEmailWorkflowService {
         this.tokenRepository = tokenRepository;
         this.tokenConsumer = tokenConsumer;
         this.userRepository = userRepository;
-        this.mailSender = mailSender;
+        this.emailDeliveryService = emailDeliveryService;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
         this.frontendUrl = frontendUrl;
@@ -70,14 +68,9 @@ public class AuthEmailWorkflowService {
                 .path("/verify-email")
                 .queryParam("token", token)
                 .build().toUriString();
-        try {
-            send(user.getEmailAddress(), "Confirm your TaigTodo email",
-                    "Hello " + user.getName() + ",\n\nConfirm your email address using this link:\n"
-                            + link + "\n\nThis link expires in 24 hours. If you did not create this account, ignore this email.");
-        } catch (RuntimeException ex) {
-            tokenRepository.deleteByTypeAndTokenHash(AuthTokenType.EMAIL_VERIFICATION, hash(token));
-            throw ex;
-        }
+        emailDeliveryService.send(user.getEmailAddress(), "Confirm your TaigTodo email",
+                "Hello " + user.getName() + ",\n\nConfirm your email address using this link:\n"
+                        + link + "\n\nThis link expires in 24 hours. If you did not create this account, ignore this email.");
     }
 
     public void resendVerification(String usernameOrEmail, String tenantId) {
@@ -116,14 +109,9 @@ public class AuthEmailWorkflowService {
         challenge.setCreatedAt(Instant.now());
         challenge.setExpiresAt(Instant.now().plus(LOGIN_CODE_TTL));
         AuthToken savedChallenge = tokenRepository.save(challenge);
-        try {
-            send(user.getEmailAddress(), "Your TaigTodo sign-in code",
-                    "Your TaigTodo sign-in code is " + code + ". It expires in 10 minutes. "
-                            + "If you did not try to sign in, you can ignore this message.");
-        } catch (RuntimeException ex) {
-            tokenRepository.delete(savedChallenge);
-            throw ex;
-        }
+        emailDeliveryService.send(user.getEmailAddress(), "Your TaigTodo sign-in code",
+                "Your TaigTodo sign-in code is " + code + ". It expires in 10 minutes. "
+                        + "If you did not try to sign in, you can ignore this message.");
         return new AuthResponse(
                 user.getUsername(), user.getTenantId(), null, true, false, false, savedChallenge.getId());
     }
@@ -165,14 +153,9 @@ public class AuthEmailWorkflowService {
                             .path("/reset-password")
                             .queryParam("token", token)
                             .build().toUriString();
-                    try {
-                        send(user.getEmailAddress(), "Reset your TaigTodo password",
-                                "A password reset was requested for your TaigTodo account. Set a new password here:\n"
-                                        + link + "\n\nThis link expires in 30 minutes. If you did not request this, ignore this email.");
-                    } catch (RuntimeException ex) {
-                        tokenRepository.deleteByTypeAndTokenHash(AuthTokenType.PASSWORD_RESET, hash(token));
-                        throw ex;
-                    }
+                    emailDeliveryService.send(user.getEmailAddress(), "Reset your TaigTodo password",
+                            "A password reset was requested for your TaigTodo account. Set a new password here:\n"
+                                    + link + "\n\nThis link expires in 30 minutes. If you did not request this, ignore this email.");
                 });
     }
 
@@ -227,15 +210,6 @@ public class AuthEmailWorkflowService {
                         user.getUsername(), user.getTenantId(), type)
                 .map(token -> token.getCreatedAt().plus(SEND_COOLDOWN).isAfter(Instant.now()))
                 .orElse(false);
-    }
-
-    private void send(String recipient, String subject, String body) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(fromAddress);
-        message.setTo(recipient);
-        message.setSubject(subject);
-        message.setText(body);
-        mailSender.send(message);
     }
 
     private String hash(String value) {

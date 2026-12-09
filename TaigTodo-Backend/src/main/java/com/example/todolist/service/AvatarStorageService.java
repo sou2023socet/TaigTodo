@@ -58,8 +58,8 @@ public class AvatarStorageService {
         try {
             byte[] image = Files.readAllBytes(pathFor(filename));
             return "data:image/png;base64," + Base64.getEncoder().encodeToString(image);
-        } catch (IOException ex) {
-            throw new IllegalStateException("Unable to read profile image", ex);
+        } catch (IOException | IllegalArgumentException ex) {
+            return null;
         }
     }
 
