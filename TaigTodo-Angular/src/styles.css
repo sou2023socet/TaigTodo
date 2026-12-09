@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './app/components/loading-skeleton/loading-skeleton.component.css';
 
 :root {
   --ink: #172033;
@@ -899,6 +900,7 @@ a { color: var(--brand-dark); font-weight: 750; text-decoration: none; }
 
 .project-dashboard-header { margin-bottom: 24px; align-items: center;}
 .page-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.project-dashboard-create-ticket-fab { display: none; }
 .project-dashboard-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1116,8 +1118,25 @@ a { color: var(--brand-dark); font-weight: 750; text-decoration: none; }
   .project-shortcut { width: 34px; min-height: 34px; justify-content: center; gap: 0; padding: 0; font-size: 0; }
   .project-shortcut svg { width: 16px; height: 16px; }
   .project-dashboard-header { align-items: stretch; }
-  .page-header-actions { width: 100%; }
-  .page-header-actions > .button { flex: 1; }
+  .project-dashboard-create-ticket-inline { display: none; }
+  .project-dashboard-create-ticket-fab {
+    position: fixed;
+    z-index: 9;
+    right: calc(20px + env(safe-area-inset-right));
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    display: grid;
+    width: 58px;
+    height: 58px;
+    place-items: center;
+    padding: 0;
+    color: #fff;
+    background: var(--brand);
+    border: 0;
+    border-radius: 50%;
+    box-shadow: 0 8px 22px rgba(34, 45, 74, .24);
+  }
+  .project-dashboard-create-ticket-fab:hover { background: var(--brand-dark); }
+  .project-dashboard-create-ticket-fab app-icon { width: 25px; height: 25px; }
   .project-dashboard-metrics { gap: 8px; }
   .project-metric-card { min-height: 88px; gap: 5px; padding: 13px; }
   .project-metric-card span { font-size: 10px; }

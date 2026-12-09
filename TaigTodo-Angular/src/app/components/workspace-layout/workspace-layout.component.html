@@ -49,7 +49,7 @@
         <span class="nav-text">Projects</span>
       </a>
       <p class="nav-label">Your projects</p>
-      <a *ngFor="let section of sections()" class="nav-item project-nav-link" [routerLink]="['/projects', section, 'dashboard']" routerLinkActive="active" (click)="closeMobileNav()">
+      <a *ngFor="let section of sections()" class="nav-item project-nav-link" [routerLink]="['/projects', section]" routerLinkActive="active" (click)="closeMobileNav()">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v13H4z"></path><path d="M8 5.5v13m3-9h5m-5 4h5"></path></svg></span>
         <span class="nav-text">{{ section }}</span>
       </a>

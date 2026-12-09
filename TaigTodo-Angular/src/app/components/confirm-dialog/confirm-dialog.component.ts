@@ -1,5 +1,6 @@
 import { Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
 import { IconComponent } from '../icon/icon.component';
+import { APP_MESSAGES } from '../../messages/app-messages';
 
 @Component({
   selector: 'app-confirm-dialog',
@@ -10,7 +11,8 @@ import { IconComponent } from '../icon/icon.component';
 export class ConfirmDialogComponent {
   @Input() title = 'Confirm action';
   @Input() message = '';
-  @Input() confirmLabel = 'Confirm';
+  @Input() confirmLabel: string = APP_MESSAGES.confirmations.confirm;
+  @Input() cancelLabel: string = APP_MESSAGES.confirmations.cancel;
   @Output() confirmed = new EventEmitter<void>();
   @Output() cancelled = new EventEmitter<void>();
 

@@ -2,6 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { APP_MESSAGES } from '../../messages/app-messages';
+import { getUserFacingError } from '../../utils/user-facing-error';
 
 @Component({
   selector: 'app-verify-email',
@@ -41,7 +43,7 @@ export class VerifyEmailComponent implements OnInit {
       },
       error: err => {
         this.loading = false;
-        this.error = err.error?.message || 'This confirmation link is invalid or expired.';
+        this.error = getUserFacingError(err, APP_MESSAGES.errors.invalidConfirmationLink);
       }
     });
   }

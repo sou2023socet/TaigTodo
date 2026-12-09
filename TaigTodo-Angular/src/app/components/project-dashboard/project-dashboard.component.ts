@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -17,17 +17,22 @@ import { WorkflowStatusService } from '../../services/workflow-status.service';
 import { IconComponent } from '../icon/icon.component';
 import { forkJoin, map, of, switchMap } from 'rxjs';
 import { ToastService } from '../../services/toast.service';
+import { APP_MESSAGES } from '../../messages/app-messages';
+import { getUserFacingError } from '../../utils/user-facing-error';
+import { LoadingSkeletonComponent } from '../loading-skeleton/loading-skeleton.component';
 
 @Component({
   selector: 'app-project-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, IconComponent],
+  imports: [CommonModule, FormsModule, RouterLink, IconComponent, LoadingSkeletonComponent],
   templateUrl: './project-dashboard.component.html'
 })
 export class ProjectDashboardComponent implements OnInit {
+  readonly messages = APP_MESSAGES;
   projectName = '';
   project = signal<ProjectSettings | null>(null);
-  permissions = signal<Permission[]>([]);
+  effectivePermissions = signal<ReadonlySet<Permission>>(new Set());
+  canCreateTicket = computed(() => this.effectivePermissions().has(Permission.CREATE_TICKET));
   tickets = signal<BacklogTicket[]>([]);
   statuses = signal<WorkflowStatus[]>([]);
   members = signal<Member[]>([]);
@@ -65,11 +70,11 @@ export class ProjectDashboardComponent implements OnInit {
     });
     this.teamService.getMembers().subscribe({
       next: members => this.members.set(members),
-      error: err => this.error.set(err?.error?.message || 'Unable to load team members.')
+      error: err => this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadTeamMembers))
     });
     this.teamService.getSettings().subscribe({
-      next: settings => this.permissions.set(settings.permissions ?? []),
-      error: err => this.error.set(err?.error?.message || 'Unable to load your permissions.')
+      next: settings => this.effectivePermissions.set(new Set(settings.permissions ?? [])),
+      error: err => this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadPermissions))
     });
   }
 
@@ -92,11 +97,9 @@ export class ProjectDashboardComponent implements OnInit {
     return this.router.url;
   }
 
-  canCreateTicket(): boolean {
-    return this.permissions().includes(Permission.CREATE_TICKET);
-  }
-
   openCreateTicket(): void {
+    if (!this.canCreateTicket() || this.loading()) return;
+
     this.ticketForm = {
       topic: '',
       summaryPoints: '',
@@ -117,10 +120,27 @@ export class ProjectDashboardComponent implements OnInit {
   }
 
   createTicket(): void {
+    if (!this.canCreateTicket()) {
+      this.ticketError.set(APP_MESSAGES.errors.ticketPermission);
+      return;
+    }
+
     const topic = this.ticketForm.topic.trim();
     const summaryPoints = this.ticketForm.summaryPoints.trim();
     const section = this.project()?.name || this.projectName;
     if (!topic || !summaryPoints || !section || this.savingTicket()) return;
+    if (topic.length > 200) {
+      this.ticketError.set(APP_MESSAGES.validation.maxLength('Ticket title', 200));
+      return;
+    }
+    if (summaryPoints.length > 1000) {
+      this.ticketError.set(APP_MESSAGES.validation.maxLength('Ticket details', 1000));
+      return;
+    }
+    if (section.length > 100) {
+      this.ticketError.set(APP_MESSAGES.validation.maxLength('Project name', 100));
+      return;
+    }
 
     this.savingTicket.set(true);
     this.ticketError.set(null);
@@ -134,12 +154,12 @@ export class ProjectDashboardComponent implements OnInit {
       next: () => {
         this.savingTicket.set(false);
         this.showCreateTicketModal.set(false);
-        this.toastService.show('Ticket created successfully.');
+        this.toastService.show(APP_MESSAGES.alerts.ticketCreated);
         this.load();
       },
       error: err => {
         this.savingTicket.set(false);
-        this.ticketError.set(err?.error?.message || 'Unable to create ticket.');
+        this.ticketError.set(getUserFacingError(err, APP_MESSAGES.errors.createTicket));
       }
     });
   }
@@ -147,7 +167,7 @@ export class ProjectDashboardComponent implements OnInit {
   private load(): void {
     if (!this.projectName) {
       this.loading.set(false);
-      this.error.set('Project was not specified.');
+      this.error.set(APP_MESSAGES.errors.notFound);
       return;
     }
     this.loading.set(true);
@@ -159,7 +179,7 @@ export class ProjectDashboardComponent implements OnInit {
     };
     this.projectsService.getSettings(this.projectName).subscribe({
       next: project => { this.project.set(project); finish(); },
-      error: err => { this.error.set(err?.error?.message || 'Unable to load project details.'); finish(); }
+      error: err => { this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadProjectDetails)); finish(); }
     });
     this.projectsService.getBacklog(this.projectName, 0, '', '').pipe(
       switchMap(firstPage => firstPage.totalPages > 1
@@ -169,7 +189,7 @@ export class ProjectDashboardComponent implements OnInit {
         : of([firstPage]))
     ).subscribe({
       next: pages => { this.tickets.set(pages.flatMap(page => page.content)); finish(); },
-      error: err => { this.error.set(err?.error?.message || 'Unable to load this project tickets.'); finish(); }
+      error: err => { this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadProjectTickets)); finish(); }
     });
     this.workflowStatusService.list().subscribe({
       next: statuses => {
@@ -179,7 +199,7 @@ export class ProjectDashboardComponent implements OnInit {
         }
         finish();
       },
-      error: err => { this.error.set(err?.error?.message || 'Unable to load ticket statuses.'); finish(); }
+      error: err => { this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadTicketStatuses)); finish(); }
     });
   }
 }

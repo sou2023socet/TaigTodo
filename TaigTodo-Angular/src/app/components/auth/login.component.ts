@@ -5,6 +5,8 @@ import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
 import { AuthRequest } from '../../models/auth-request.interface';
 import { safeInternalReturnUrl } from '../../utils/return-url';
+import { APP_MESSAGES } from '../../messages/app-messages';
+import { getUserFacingError } from '../../utils/user-facing-error';
 
 @Component({
   selector: 'app-login',
@@ -13,6 +15,7 @@ import { safeInternalReturnUrl } from '../../utils/return-url';
   templateUrl: './login.component.html'
 })
 export class LoginComponent {
+  readonly messages = APP_MESSAGES;
   loginForm: FormGroup;
   loading = false;
   error: string | null = null;
@@ -37,6 +40,7 @@ export class LoginComponent {
   }
 
   onSubmit(): void {
+    if (this.loading) return;
     if (this.loginCodeStep) {
       if (!/^\d{6}$/.test(String(this.loginForm.get('code')?.value || '').trim())) {
         this.error = 'Enter the six-digit code sent to your email.';
@@ -62,7 +66,7 @@ export class LoginComponent {
         next: () => this.finishLogin(),
         error: err => {
           this.loading = false;
-          this.error = err.error?.message || 'Unable to verify that code.';
+          this.error = getUserFacingError(err, APP_MESSAGES.errors.verifyLoginCode);
         }
       });
       return;
@@ -93,7 +97,7 @@ export class LoginComponent {
       },
       error: err => {
         this.loading = false;
-        this.error = err.error?.message || err.message || 'Login failed';
+        this.error = getUserFacingError(err, APP_MESSAGES.errors.login);
       }
     });
   }
@@ -109,7 +113,7 @@ export class LoginComponent {
       },
       error: err => {
         this.loading = false;
-        this.error = err.error?.message || 'Unable to send a verification email.';
+        this.error = getUserFacingError(err, APP_MESSAGES.errors.sendVerificationEmail);
       }
     });
   }

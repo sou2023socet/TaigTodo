@@ -1,0 +1,74 @@
+<div class="skeleton-shell" role="status" aria-live="polite" [attr.aria-label]="label">
+  <span class="skeleton-sr-only">{{ label }}</span>
+
+  <ng-container [ngSwitch]="variant">
+    <div *ngSwitchCase="'dashboard'" class="skeleton-dashboard">
+      <div class="skeleton-metrics">
+        <div *ngFor="let item of placeholderItems.slice(0, 3)" class="skeleton-card skeleton-metric">
+          <span class="skeleton-block skeleton-icon"></span><span class="skeleton-lines"><i></i><i></i></span>
+        </div>
+      </div>
+      <div class="skeleton-card skeleton-dashboard-content">
+        <div class="skeleton-heading"><i></i><i></i></div>
+        <div class="skeleton-filter-row"><i></i><i></i><i></i></div>
+        <div *ngIf="viewMode === 'list'">
+          <div *ngFor="let item of placeholderItems" class="skeleton-task-row">
+          <i class="skeleton-block skeleton-avatar"></i><span class="skeleton-lines"><i></i><i></i></span><i class="skeleton-block skeleton-badge"></i>
+          </div>
+        </div>
+        <div *ngIf="viewMode === 'board'" class="skeleton-dashboard-board">
+          <section *ngFor="let column of placeholderItems.slice(0, 3)" class="skeleton-dashboard-column">
+            <i></i><i></i><i></i>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div *ngSwitchCase="'backlog'" class="skeleton-board">
+      <section *ngFor="let item of placeholderItems" class="skeleton-card skeleton-column">
+        <div class="skeleton-heading"><i></i><i></i></div>
+        <div *ngFor="let card of placeholderItems.slice(0, 3)" class="skeleton-ticket">
+          <i></i><i></i><i></i>
+        </div>
+      </section>
+    </div>
+
+    <div *ngSwitchCase="'project-dashboard'" class="skeleton-project-dashboard">
+      <div class="skeleton-metrics">
+        <div *ngFor="let item of placeholderItems" class="skeleton-card skeleton-summary"><i></i><i></i></div>
+      </div>
+      <div class="skeleton-card skeleton-status-grid">
+        <section *ngFor="let item of placeholderItems" class="skeleton-status-column">
+          <i></i><i></i><i></i><i></i>
+        </section>
+      </div>
+    </div>
+
+    <div *ngSwitchCase="'projects'" class="skeleton-project-grid">
+      <article *ngFor="let item of placeholderItems" class="skeleton-card skeleton-project-card">
+        <div class="skeleton-heading"><i></i><i></i></div><i></i><i></i><i></i>
+      </article>
+    </div>
+
+    <div *ngSwitchCase="'profile'" class="skeleton-card skeleton-profile">
+      <div class="skeleton-heading"><i></i><span class="skeleton-block skeleton-profile-avatar"></span></div>
+      <div *ngFor="let item of placeholderItems.slice(0, 3)" class="skeleton-field"><i></i><i></i></div>
+    </div>
+
+    <div *ngSwitchCase="'detail'" class="skeleton-card skeleton-detail">
+      <div class="skeleton-heading"><i></i><i></i></div>
+      <div class="skeleton-detail-meta"><i *ngFor="let item of placeholderItems"></i></div>
+      <div class="skeleton-field"><i></i><i></i></div>
+      <div *ngFor="let item of placeholderItems.slice(0, 2)" class="skeleton-comment"><i></i><span><i></i><i></i></span></div>
+    </div>
+
+    <div *ngSwitchCase="'inline'" class="skeleton-inline">
+      <i></i><i></i>
+    </div>
+
+    <div *ngSwitchDefault class="skeleton-card skeleton-settings">
+      <div class="skeleton-heading"><i></i><i></i></div>
+      <div *ngFor="let item of placeholderItems" class="skeleton-field"><i></i><i></i></div>
+    </div>
+  </ng-container>
+</div>

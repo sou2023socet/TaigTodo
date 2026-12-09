@@ -6,14 +6,18 @@ import { UserProfile } from '../../models/user-profile.interface';
 import { UserProfileService } from '../../services/user-profile.service';
 import { ToastService } from '../../services/toast.service';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
+import { LoadingSkeletonComponent } from '../loading-skeleton/loading-skeleton.component';
+import { APP_MESSAGES } from '../../messages/app-messages';
+import { getUserFacingError } from '../../utils/user-facing-error';
 
 @Component({
   selector: 'app-profile-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ConfirmDialogComponent],
+  imports: [CommonModule, FormsModule, ConfirmDialogComponent, LoadingSkeletonComponent],
   templateUrl: './profile-settings.component.html'
 })
 export class ProfileSettingsComponent implements OnInit {
+  readonly messages = APP_MESSAGES;
   profile = signal<UserProfile | null>(null);
   loading = signal(true);
   saving = signal(false);
@@ -40,7 +44,7 @@ export class ProfileSettingsComponent implements OnInit {
       },
       error: err => {
         this.loading.set(false);
-        this.error.set(err?.error?.message || 'Unable to load your profile.');
+        this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadProfile));
       }
     });
   }
@@ -57,11 +61,11 @@ export class ProfileSettingsComponent implements OnInit {
         this.profile.set(profile);
         this.form = { name: profile.name, emailAddress: profile.emailAddress };
         this.saving.set(false);
-        this.toastService.show('Profile updated.');
+        this.toastService.show(APP_MESSAGES.alerts.profileUpdated);
       },
       error: err => {
         this.saving.set(false);
-        this.toastService.show(err?.error?.message || 'Unable to update your profile.', 'error');
+        this.toastService.show(getUserFacingError(err, APP_MESSAGES.errors.updateProfile), 'error');
       }
     });
   }
@@ -71,7 +75,7 @@ export class ProfileSettingsComponent implements OnInit {
     const file = input.files?.[0];
     if (!file) return;
     if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 2 * 1024 * 1024) {
-      this.toastService.show('Choose a PNG or JPEG image smaller than 2 MB.', 'error');
+      this.toastService.show(APP_MESSAGES.errors.invalidImage, 'error');
       input.value = '';
       return;
     }
@@ -81,12 +85,12 @@ export class ProfileSettingsComponent implements OnInit {
       next: profile => {
         this.profile.set(profile);
         this.saving.set(false);
-        this.toastService.show('Profile image updated.');
+        this.toastService.show(APP_MESSAGES.alerts.profileImageUpdated);
         input.value = '';
       },
       error: err => {
         this.saving.set(false);
-        this.toastService.show(err?.error?.message || 'Unable to upload the profile image.', 'error');
+        this.toastService.show(getUserFacingError(err, APP_MESSAGES.errors.uploadProfileImage), 'error');
         input.value = '';
       }
     });
@@ -105,11 +109,11 @@ export class ProfileSettingsComponent implements OnInit {
       next: profile => {
         this.profile.set(profile);
         this.saving.set(false);
-        this.toastService.show('Profile image removed.');
+        this.toastService.show(APP_MESSAGES.alerts.profileImageRemoved);
       },
       error: err => {
         this.saving.set(false);
-        this.toastService.show(err?.error?.message || 'Unable to remove the profile image.', 'error');
+        this.toastService.show(getUserFacingError(err, APP_MESSAGES.errors.removeProfileImage), 'error');
       }
     });
   }

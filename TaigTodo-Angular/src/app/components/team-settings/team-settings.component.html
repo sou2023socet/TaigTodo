@@ -13,7 +13,7 @@
   </header>
 
   <p *ngIf="error()" class="alert alert-error">{{ error() }}</p>
-  <div *ngIf="loading()" class="empty-state"><span class="spinner spinner-dark"></span><p>Loading team settings…</p></div>
+  <app-loading-skeleton *ngIf="loading()" variant="settings" label="Loading team settings"></app-loading-skeleton>
 
   <ng-container *ngIf="!loading() && settings() as teamSettings">
     <section class="team-settings-overview" aria-label="Team overview">
@@ -68,17 +68,17 @@
   <form *ngIf="!loading() && showInvite && activeSection() === 'members'" class="settings-card invite-form" (ngSubmit)="inviteMember()">
     <div class="settings-card-heading"><div><p class="eyebrow">Workspace access</p><h2>Invite a team member</h2><p class="team-panel-description">Create an account and choose its starting role.</p></div></div>
     <div class="settings-form-grid">
-      <label class="field"><span>Name</span><input [(ngModel)]="inviteForm.name" name="inviteName" required maxlength="200"></label>
-      <label class="field"><span>Email</span><input [(ngModel)]="inviteForm.emailAddress" name="inviteEmail" type="email" required></label>
+      <label class="field"><span>Name</span><input [(ngModel)]="inviteForm.name" name="inviteName" required maxlength="100"></label>
+      <label class="field"><span>Email</span><input [(ngModel)]="inviteForm.emailAddress" name="inviteEmail" type="email" required maxlength="254"></label>
       <label class="field"><span>Username</span><input [(ngModel)]="inviteForm.username" name="inviteUsername" required maxlength="100"></label>
-      <label class="field"><span>Temporary password</span><input [(ngModel)]="inviteForm.password" name="invitePassword" type="password" minlength="8" required></label>
+      <label class="field"><span>Temporary password</span><input [(ngModel)]="inviteForm.password" name="invitePassword" type="password" minlength="8" maxlength="128" required></label>
       <label class="field"><span>Role</span><select [(ngModel)]="inviteForm.role" name="inviteRole"><option *ngFor="let role of assignableRoles" [value]="role">{{ role }}</option></select></label>
     </div>
     <div class="permission-note">Role permissions are inherited. You can add or restrict member permissions after creating the account.</div>
     <fieldset *ngIf="settings()?.canManageMembers" class="permission-editor project-access-editor">
       <legend>Project access</legend>
       <p>Members can access only the projects selected here. You can change these grants later.</p>
-      <p *ngIf="projectsLoading()" class="project-access-loading">Loading workspace projects…</p>
+      <app-loading-skeleton *ngIf="projectsLoading()" variant="inline" label="Loading workspace projects"></app-loading-skeleton>
       <div *ngIf="!projectsLoading() && projects().length" class="permission-grid">
         <label *ngFor="let project of projects()" class="permission-check project-access-option">
           <input type="checkbox" [checked]="inviteForm.projectNames.includes(project)"
@@ -170,7 +170,7 @@
       <fieldset *ngIf="teamSettings.canManageMembers" class="permission-editor project-access-editor">
         <legend>Project access</legend>
         <p>Choose the active projects this member can access. Owners and admins can access every active project regardless of these grants.</p>
-        <p *ngIf="projectAssignmentsLoading() || projectsLoading()" class="project-access-loading">Loading project access…</p>
+        <app-loading-skeleton *ngIf="projectAssignmentsLoading() || projectsLoading()" variant="inline" label="Loading project access"></app-loading-skeleton>
         <div *ngIf="!projectAssignmentsLoading() && !projectsLoading() && projects().length" class="permission-grid">
           <label *ngFor="let project of projects()" class="permission-check project-access-option">
             <input type="checkbox" [checked]="memberProjects().includes(project)"
@@ -198,7 +198,7 @@
       </button>
     </div>
     <form *ngIf="showRoleForm" class="role-editor" (ngSubmit)="saveRole()">
-      <label class="field"><span>Role name</span><input [(ngModel)]="roleForm.name" name="roleName" required maxlength="40" [readonly]="editingRole() === 'OWNER'"></label>
+      <label class="field"><span>Role name</span><input [(ngModel)]="roleForm.name" name="roleName" required minlength="2" maxlength="40" [readonly]="editingRole() === 'OWNER'"></label>
       <fieldset class="permission-editor">
         <legend>Permission catalog</legend>
         <div class="permission-grid">

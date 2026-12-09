@@ -10,15 +10,24 @@
     <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="form-stack">
       <label *ngIf="!loginCodeStep" class="field">
         <span>Workspace ID</span>
-        <input formControlName="tenantId" type="text" placeholder="e.g. demo-tenant" autocomplete="organization">
+        <input formControlName="tenantId" type="text" minlength="3" maxlength="100" placeholder="e.g. demo-tenant" autocomplete="organization">
+        <small *ngIf="loginForm.get('tenantId')?.touched && loginForm.get('tenantId')?.invalid" class="form-hint">
+          {{ loginForm.get('tenantId')?.hasError('required') ? messages.validation.required('Workspace ID') : messages.validation.lengthRange('Workspace ID', 3, 100) }}
+        </small>
       </label>
       <label *ngIf="!loginCodeStep" class="field">
         <span>Username or email</span>
-        <input formControlName="username" type="text" placeholder="you@example.com" autocomplete="username">
+        <input formControlName="username" type="text" minlength="3" maxlength="100" placeholder="you@example.com" autocomplete="username">
+        <small *ngIf="loginForm.get('username')?.touched && loginForm.get('username')?.invalid" class="form-hint">
+          {{ loginForm.get('username')?.hasError('required') ? messages.validation.required('Username') : messages.validation.lengthRange('Username', 3, 100) }}
+        </small>
       </label>
       <label *ngIf="!loginCodeStep" class="field">
         <span>Password</span>
-        <input formControlName="password" type="password" placeholder="Enter your password" autocomplete="current-password">
+        <input formControlName="password" type="password" minlength="8" maxlength="128" placeholder="Enter your password" autocomplete="current-password">
+        <small *ngIf="loginForm.get('password')?.touched && loginForm.get('password')?.invalid" class="form-hint">
+          {{ loginForm.get('password')?.hasError('required') ? messages.validation.required('Password') : messages.validation.lengthRange('Password', 8, 128) }}
+        </small>
       </label>
 
       <label *ngIf="loginCodeStep" class="field">

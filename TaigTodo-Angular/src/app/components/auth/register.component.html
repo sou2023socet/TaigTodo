@@ -12,52 +12,52 @@
       <div class="form-grid">
         <div class="field">
           <label for="tenantId">Workspace ID</label>
-          <input id="tenantId" formControlName="tenantId" placeholder="demo-tenant">
+          <input id="tenantId" formControlName="tenantId" maxlength="100" placeholder="demo-tenant">
           <span *ngIf="registerForm.get('tenantId')?.touched && registerForm.get('tenantId')?.invalid" class="form-hint">
-            Workspace ID must be between 3 and 100 characters.
+            {{ messages.validation.lengthRange('Workspace ID', 3, 100) }}
           </span>
         </div>
         <div class="field">
           <label for="name">Full name</label>
-          <input id="name" formControlName="name" placeholder="Alex Morgan" autocomplete="name">
+          <input id="name" formControlName="name" maxlength="200" placeholder="Alex Morgan" autocomplete="name">
           <span *ngIf="registerForm.get('name')?.touched && registerForm.get('name')?.invalid" class="form-hint">
-            Enter your name (up to 200 characters).
+            {{ registerForm.get('name')?.hasError('required') ? messages.validation.required('Name') : messages.validation.maxLength('Name', 200) }}
           </span>
         </div>
         <div class="field">
           <label for="username">Username</label>
-          <input id="username" formControlName="username" placeholder="alex" autocomplete="username">
+          <input id="username" formControlName="username" maxlength="100" placeholder="alex" autocomplete="username">
           <span *ngIf="registerForm.get('username')?.touched && registerForm.get('username')?.invalid" class="form-hint">
-            Username must be between 3 and 100 characters.
+            {{ messages.validation.lengthRange('Username', 3, 100) }}
           </span>
         </div>
         <div class="field">
           <label for="emailAddress">Email address</label>
-          <input id="emailAddress" formControlName="emailAddress" type="email" placeholder="alex@example.com" autocomplete="email">
+          <input id="emailAddress" formControlName="emailAddress" type="email" maxlength="254" placeholder="alex@example.com" autocomplete="email">
           <span *ngIf="registerForm.get('emailAddress')?.touched && registerForm.get('emailAddress')?.invalid" class="form-hint">
-            Enter a valid email address.
+            {{ messages.validation.email('Email address') }}
           </span>
         </div>
         <div class="field">
           <label for="password">Password</label>
-          <input id="password" formControlName="password" type="password" placeholder="At least 8 characters" autocomplete="new-password">
+          <input id="password" formControlName="password" type="password" minlength="8" maxlength="128" placeholder="At least 8 characters" autocomplete="new-password">
         </div>
         <div class="field">
           <label for="confirmPassword">Confirm password</label>
-          <input id="confirmPassword" formControlName="confirmPassword" type="password" placeholder="Repeat your password" autocomplete="new-password">
+          <input id="confirmPassword" formControlName="confirmPassword" type="password" maxlength="128" placeholder="Repeat your password" autocomplete="new-password">
           <span *ngIf="registerForm.get('confirmPassword')?.touched && registerForm.get('confirmPassword')?.hasError('required')" class="form-hint">
-            Confirm your password.
+            {{ messages.validation.required('Password confirmation') }}
           </span>
         </div>
 
         <div class="field">
-          <span class="muted">Use 8-128 characters with uppercase, lowercase, a number, and a special character.</span>
+          <span class="muted">{{ messages.validation.passwordRequirements }}</span>
           <span *ngIf="registerForm.get('password')?.touched && registerForm.get('password')?.invalid" class="form-hint">
             Password does not meet the requirements above.
           </span>
         </div>
       </div>
-      <p *ngIf="registerForm.hasError('passwordMismatch') && registerForm.get('confirmPassword')?.touched" class="form-hint">Passwords must match.</p>
+      <p *ngIf="registerForm.hasError('passwordMismatch') && registerForm.get('confirmPassword')?.touched" class="form-hint">{{ messages.validation.passwordMismatch }}</p>
       <p *ngIf="error" class="alert alert-error">{{ error }}</p>
       <button class="button button-primary button-wide" type="submit" [disabled]="loading">
         <span *ngIf="loading" class="spinner"></span>

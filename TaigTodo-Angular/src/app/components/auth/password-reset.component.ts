@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { APP_MESSAGES } from '../../messages/app-messages';
+import { getUserFacingError } from '../../utils/user-facing-error';
 
 @Component({
   selector: 'app-password-reset',
@@ -16,13 +18,25 @@ import { AuthService } from '../../services/auth.service';
         <p class="muted">{{ token ? 'Use a new password to recover access to your account.' : 'We will email a secure reset link if the account matches.' }}</p>
         <form *ngIf="!complete" [formGroup]="form" (ngSubmit)="submit()" class="form-stack">
           <ng-container *ngIf="!token; else newPasswordFields">
-            <label class="field"><span>Workspace ID</span><input formControlName="tenantId" autocomplete="organization"></label>
-            <label class="field"><span>Email address</span><input formControlName="emailAddress" type="email" autocomplete="email"></label>
+            <label class="field"><span>Workspace ID</span><input formControlName="tenantId" minlength="3" maxlength="100" autocomplete="organization"></label>
+            <p *ngIf="form.get('tenantId')?.touched && form.get('tenantId')?.invalid" class="form-hint">
+              {{ form.get('tenantId')?.hasError('required') ? messages.validation.required('Workspace ID') : messages.validation.lengthRange('Workspace ID', 3, 100) }}
+            </p>
+            <label class="field"><span>Email address</span><input formControlName="emailAddress" type="email" maxlength="254" autocomplete="email"></label>
+            <p *ngIf="form.get('emailAddress')?.touched && form.get('emailAddress')?.invalid" class="form-hint">
+              {{ form.get('emailAddress')?.hasError('required') ? messages.validation.required('Email address') : messages.validation.email('Email address') }}
+            </p>
           </ng-container>
           <ng-template #newPasswordFields>
-            <label class="field"><span>New password</span><input formControlName="password" type="password" autocomplete="new-password"></label>
-            <label class="field"><span>Confirm new password</span><input formControlName="confirmPassword" type="password" autocomplete="new-password"></label>
-            <p *ngIf="form.hasError('mismatch')" class="form-hint">Passwords must match.</p>
+            <label class="field"><span>New password</span><input formControlName="password" type="password" minlength="8" maxlength="128" autocomplete="new-password"></label>
+            <p *ngIf="form.get('password')?.touched && form.get('password')?.invalid" class="form-hint">
+              {{ form.get('password')?.hasError('required') ? messages.validation.required('Password') : (form.get('password')?.hasError('maxlength') ? messages.validation.maxLength('Password', 128) : messages.validation.passwordRequirements) }}
+            </p>
+            <label class="field"><span>Confirm new password</span><input formControlName="confirmPassword" type="password" maxlength="128" autocomplete="new-password"></label>
+            <p *ngIf="form.get('confirmPassword')?.touched && form.get('confirmPassword')?.hasError('required')" class="form-hint">
+              {{ messages.validation.required('Password confirmation') }}
+            </p>
+            <p *ngIf="form.hasError('mismatch')" class="form-hint">{{ messages.validation.passwordMismatch }}</p>
           </ng-template>
           <p *ngIf="error" class="alert alert-error">{{ error }}</p>
           <p *ngIf="notice" class="alert alert-success">{{ notice }}</p>
@@ -38,6 +52,7 @@ import { AuthService } from '../../services/auth.service';
   `
 })
 export class PasswordResetComponent implements OnInit {
+  readonly messages = APP_MESSAGES;
   token: string | null = null;
   loading = false;
   complete = false;
@@ -52,7 +67,7 @@ export class PasswordResetComponent implements OnInit {
   ) {
     this.form = this.fb.group({
       tenantId: ['', [Validators.minLength(3), Validators.maxLength(100)]],
-      emailAddress: ['', [Validators.email]],
+      emailAddress: ['', [Validators.email, Validators.maxLength(254)]],
       password: ['', [Validators.minLength(8), Validators.maxLength(128)]],
       confirmPassword: ['']
     });
@@ -73,7 +88,7 @@ export class PasswordResetComponent implements OnInit {
         this.form.get('confirmPassword')?.updateValueAndValidity();
       } else {
         this.form.get('tenantId')?.setValidators([Validators.required, Validators.minLength(3), Validators.maxLength(100)]);
-        this.form.get('emailAddress')?.setValidators([Validators.required, Validators.email]);
+        this.form.get('emailAddress')?.setValidators([Validators.required, Validators.email, Validators.maxLength(254)]);
         this.form.get('tenantId')?.updateValueAndValidity();
         this.form.get('emailAddress')?.updateValueAndValidity();
       }
@@ -81,6 +96,7 @@ export class PasswordResetComponent implements OnInit {
   }
 
   submit(): void {
+    if (this.loading) return;
     this.error = null;
     this.notice = null;
     this.form.setErrors(null);
@@ -103,15 +119,16 @@ export class PasswordResetComponent implements OnInit {
       next: () => {
         this.loading = false;
         this.notice = this.token
-          ? 'Your password has been updated. You can now sign in.'
-          : 'If an active account matches those details, password reset instructions will be sent.';
+          ? APP_MESSAGES.alerts.passwordUpdated
+          : APP_MESSAGES.alerts.passwordResetRequested;
         this.complete = !!this.token;
       },
       error: err => {
         this.loading = false;
-        this.error = err.error?.message || (this.token
-          ? 'Unable to reset your password. The link may have expired.'
-          : 'Unable to request a reset email right now.');
+        this.error = getUserFacingError(
+          err,
+          this.token ? APP_MESSAGES.errors.resetPassword : APP_MESSAGES.errors.requestPasswordReset
+        );
       }
     });
   }

@@ -1,12 +1,12 @@
 # TaigTodo Web
 
-Angular 21 single-page application for the TaigTodo workspace. It uses the
-Spring Boot API under `/api`.
+Angular 21 single-page application for the TaigTodo workspace. Its API base URL
+is selected at runtime by `public/app-config.js`.
 
 ## Requirements
 
 - Node.js 24 and npm
-- TaigTodo backend running at `http://localhost:8080` for local development
+- TaigTodo backend available at the URL selected in `public/app-config.js`
 
 ## Install and start locally
 
@@ -17,10 +17,20 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:4200`. The Angular development server forwards `/api`
-requests to `http://localhost:8080` using [proxy.conf.json](./proxy.conf.json).
+Open `http://localhost:4200`. The default `apiBaseUrl: '/api'` forwards requests
+to the local backend at `http://localhost:8080` using
+[proxy.conf.json](./proxy.conf.json).
 Start and configure a database for the backend first; see the backend
-[README](../../Todo-List-Backed/README.md).
+[README](<../../Project - TaigTodo/TaigTodo-Backend/README.md>).
+
+To run the local web app against a remote or production backend, set
+`apiBaseUrl` in `public/app-config.js` to its HTTPS API URL, including `/api`,
+for example `https://api.example.com/api`. The browser then connects directly
+to that backend, so its CORS profile must allow the local origin. For UAT or
+production, this requires the explicit `APP_LOCAL_ACCESS_APPROVED=true`
+backend setting and an exact `APP_CORS_LOCAL_ORIGINS` allowlist. Runtime config
+is public and must never contain credentials or tokens. Refresh the browser
+after changing it.
 
 On Windows, `start-dev.bat` installs locked dependencies if `node_modules` is
 missing and starts the development server.

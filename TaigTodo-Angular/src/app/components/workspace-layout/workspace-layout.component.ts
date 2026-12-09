@@ -7,6 +7,8 @@ import { TodoService } from '../../services/todo.service';
 import { AuthResponse } from '../../models/auth-response.interface';
 import { UserProfile } from '../../models/user-profile.interface';
 import { UserProfileService } from '../../services/user-profile.service';
+import { APP_MESSAGES } from '../../messages/app-messages';
+import { getUserFacingError } from '../../utils/user-facing-error';
 
 @Component({
   selector: 'app-workspace-layout',
@@ -35,7 +37,7 @@ export class WorkspaceLayoutComponent implements OnInit {
     this.authService.currentUser$.subscribe(user => this.currentUser.set(user));
     this.profileService.getProfile().subscribe({
       next: profile => this.profile.set(profile),
-      error: err => this.navigationError.set(err?.error?.message || 'Unable to load your profile.')
+      error: err => this.navigationError.set(getUserFacingError(err, APP_MESSAGES.errors.loadProfile))
     });
     this.loadSections();
     this.router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
@@ -48,7 +50,7 @@ export class WorkspaceLayoutComponent implements OnInit {
         this.sections.set(sections);
         this.navigationError.set(null);
       },
-      error: err => this.navigationError.set(err?.error?.message || 'Unable to load project navigation.')
+      error: err => this.navigationError.set(getUserFacingError(err, APP_MESSAGES.errors.loadProjectNavigation))
     });
   }
 

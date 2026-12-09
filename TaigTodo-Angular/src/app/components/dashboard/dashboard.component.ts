@@ -18,11 +18,14 @@ import { WorkflowStatusService } from '../../services/workflow-status.service';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { IconComponent } from '../icon/icon.component';
 import { ToastService } from '../../services/toast.service';
+import { APP_MESSAGES } from '../../messages/app-messages';
+import { getUserFacingError } from '../../utils/user-facing-error';
+import { LoadingSkeletonComponent } from '../loading-skeleton/loading-skeleton.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, ConfirmDialogComponent, IconComponent],
+  imports: [CommonModule, FormsModule, ConfirmDialogComponent, IconComponent, LoadingSkeletonComponent],
   templateUrl: './dashboard.component.html'
 })
 export class DashboardComponent implements OnInit {
@@ -52,6 +55,7 @@ export class DashboardComponent implements OnInit {
   selectedTodo: Todo | null = null;
   isEdit = false;
   readonly loading = signal(false);
+  readonly permissionsLoading = signal(true);
   readonly error = signal<string | null>(null);
   readonly confirmation = signal<{ title: string; message: string; confirmLabel: string; action: () => void } | null>(null);
   private activeLoadKey: string | null = null;
@@ -93,7 +97,7 @@ export class DashboardComponent implements OnInit {
         this.boardStatuses = statuses;
         if (!this.todoForm.status && statuses.length) this.todoForm.status = statuses[0].key;
       },
-      error: err => this.showError(err, 'Unable to load ticket workflow.')
+      error: err => this.showError(err, APP_MESSAGES.errors.loadTicketWorkflow)
     });
     this.route.queryParamMap.subscribe(params => {
       this.selectedSection = params.get('section');
@@ -110,20 +114,24 @@ export class DashboardComponent implements OnInit {
     this.teamService.getMembers().subscribe({
       next: members => {
         this.members = members;
+        this.permissionsLoading.set(false);
         if (this.canPermission(Permission.ADD_MEMBER)) {
           this.teamService.getProjectOptions().subscribe({
             next: projects => this.projectOptions = projects,
-            error: err => this.showError(err, 'Unable to load projects for member access.')
+            error: err => this.showError(err, APP_MESSAGES.errors.loadProjectOptions)
           });
         }
         if (this.canPermission(Permission.MANAGE_TEAM)) {
           this.teamService.getRoles().subscribe({
             next: roles => this.roleOptions = roles.map(role => role.name),
-            error: err => this.showError(err, 'Unable to load workspace roles.')
+            error: err => this.showError(err, APP_MESSAGES.errors.loadWorkspaceRoles)
           });
         }
       },
-      error: err => this.showError(err, 'Unable to load team members.')
+      error: err => {
+        this.permissionsLoading.set(false);
+        this.showError(err, APP_MESSAGES.errors.loadTeamMembers);
+      }
     });
   }
 
@@ -145,17 +153,21 @@ export class DashboardComponent implements OnInit {
     return this.canPermission(Permission.MANAGE_TEAM);
   }
 
+  canCreateTicket(): boolean {
+    return this.canPermission(Permission.CREATE_TICKET);
+  }
+
   updateMemberRole(member: Member, role: string): void {
     this.teamService.updateRole(member.username, role).subscribe({
       next: updated => member.role = updated.role,
-      error: err => this.showError(err, 'Unable to update team role.')
+      error: err => this.showError(err, APP_MESSAGES.errors.updateTeamRole)
     });
   }
 
   loadSections(): void {
     this.todoService.getSections().subscribe({
       next: sections => this.sections = sections,
-      error: err => this.showError(err, 'Unable to load projects.')
+      error: err => this.showError(err, APP_MESSAGES.errors.loadProjects)
     });
   }
 
@@ -193,7 +205,7 @@ export class DashboardComponent implements OnInit {
         this.todos = [];
         this.totalPages = 1;
         this.loading.set(false);
-        this.showError(err, 'Unable to load tickets.');
+        this.showError(err, APP_MESSAGES.errors.loadTickets);
       }
     });
   }
@@ -259,10 +271,10 @@ export class DashboardComponent implements OnInit {
 
   deleteTodo(todo: Todo): void {
     this.showMenu = false;
-    this.askConfirmation('Delete ticket', `Delete "${todo.topic}"? This cannot be undone.`, 'Delete', () => {
+    this.askConfirmation('Delete ticket', APP_MESSAGES.confirmations.deleteTicket(todo.topic), 'Delete', () => {
       this.todoService.deleteTodo(todo.id).subscribe({
-        next: () => { this.showNotice('Ticket deleted.'); this.loadTodos(); },
-        error: err => this.showError(err, 'Unable to delete ticket.')
+        next: () => { this.showNotice(APP_MESSAGES.alerts.ticketDeleted); this.loadTodos(); },
+        error: err => this.showError(err, APP_MESSAGES.errors.deleteTicket)
       });
     });
   }
@@ -297,9 +309,9 @@ export class DashboardComponent implements OnInit {
         this.closeModal();
         this.loadSections();
         this.loadTodos();
-        this.showNotice(this.isEdit ? 'Ticket updated successfully.' : 'Ticket created successfully.');
+        this.showNotice(this.isEdit ? APP_MESSAGES.alerts.ticketUpdated : APP_MESSAGES.alerts.ticketCreated);
       },
-      error: err => this.showError(err, 'Unable to save ticket.')
+      error: err => this.showError(err, APP_MESSAGES.errors.saveTicket)
     });
   }
 
@@ -326,10 +338,10 @@ export class DashboardComponent implements OnInit {
       next: () => {
         this.sections = [...this.sections, name];
         this.closeSectionModal();
-        this.showNotice(`Project "${name}" created.`);
+        this.showNotice(APP_MESSAGES.alerts.projectCreated(name));
         this.router.navigate(['/projects', name, 'dashboard']);
       },
-      error: err => this.showError(err, 'Unable to create project.')
+      error: err => this.showError(err, APP_MESSAGES.errors.createProject)
     });
   }
 
@@ -349,20 +361,20 @@ export class DashboardComponent implements OnInit {
       next: member => {
         this.members = [...this.members, member];
         this.closeMemberModal();
-        this.showNotice(`${member.name || member.username} added to the team.`);
+        this.showNotice(APP_MESSAGES.alerts.teamMemberAdded(member.name || member.username));
       },
-      error: err => this.showError(err, 'Unable to add team member.')
+      error: err => this.showError(err, APP_MESSAGES.errors.addTeamMember)
     });
   }
 
   removeMember(member: Member): void {
-    this.askConfirmation('Remove team member', `Remove ${member.name || member.username} from this workspace?`, 'Remove', () => {
+    this.askConfirmation('Remove team member', APP_MESSAGES.confirmations.removeTeamMember(member.name || member.username), 'Remove', () => {
       this.teamService.deleteMember(member.username).subscribe({
         next: () => {
           this.members = this.members.filter(item => item.username !== member.username);
-          this.showNotice('Team member removed.');
+          this.showNotice(APP_MESSAGES.alerts.teamMemberRemoved);
         },
-        error: err => this.showError(err, 'Unable to remove team member.')
+        error: err => this.showError(err, APP_MESSAGES.errors.removeTeamMember)
       });
     });
   }
@@ -382,9 +394,9 @@ export class DashboardComponent implements OnInit {
     this.toastService.show(message);
   }
 
-  private showError(error: any, fallback: string): void {
+  private showError(error: unknown, fallback: string): void {
     this.toastService.dismiss();
-    this.error.set(error?.error?.message || fallback);
+    this.error.set(getUserFacingError(error, fallback));
   }
 
   togglePermission(permission: Permission): void {

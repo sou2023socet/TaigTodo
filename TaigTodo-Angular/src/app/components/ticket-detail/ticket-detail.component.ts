@@ -11,11 +11,14 @@ import { WorkflowStatusService } from '../../services/workflow-status.service';
 import { safeInternalReturnUrl } from '../../utils/return-url';
 import { IconComponent } from '../icon/icon.component';
 import { ToastService } from '../../services/toast.service';
+import { LoadingSkeletonComponent } from '../loading-skeleton/loading-skeleton.component';
+import { APP_MESSAGES } from '../../messages/app-messages';
+import { getUserFacingError } from '../../utils/user-facing-error';
 
 @Component({
   selector: 'app-ticket-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent],
+  imports: [CommonModule, FormsModule, IconComponent, LoadingSkeletonComponent],
   templateUrl: './ticket-detail.component.html'
 })
 export class TicketDetailComponent implements OnInit {
@@ -50,7 +53,7 @@ export class TicketDetailComponent implements OnInit {
 
     this.workflowStatusService.list().subscribe({
       next: statuses => this.statuses.set(statuses),
-      error: err => this.error.set(err?.error?.message || 'Unable to load ticket statuses.')
+      error: err => this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadTicketStatuses))
     });
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
@@ -70,7 +73,7 @@ export class TicketDetailComponent implements OnInit {
         this.loadComments(id);
       },
       error: err => {
-        this.error.set(err.error?.message || 'Unable to load ticket.');
+        this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadTicket));
         this.loading.set(false);
       }
     });
@@ -79,7 +82,7 @@ export class TicketDetailComponent implements OnInit {
   loadComments(ticketId: string): void {
     this.todoService.getComments(ticketId).subscribe({
       next: comments => this.comments.set(comments),
-      error: err => this.error.set(err.error?.message || 'Unable to load comments.')
+      error: err => this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadComments))
     });
   }
 
@@ -94,7 +97,7 @@ export class TicketDetailComponent implements OnInit {
         this.savingComment.set(false);
       },
       error: err => {
-        this.error.set(err.error?.message || 'Unable to add comment.');
+        this.error.set(getUserFacingError(err, APP_MESSAGES.errors.addComment));
         this.savingComment.set(false);
       }
     });
@@ -112,12 +115,12 @@ export class TicketDetailComponent implements OnInit {
         this.ticket.set(updatedTicket);
         this.selectedStatus.set(updatedTicket.status);
         this.savingStatus.set(false);
-        this.toastService.show('Ticket status updated.');
+        this.toastService.show(APP_MESSAGES.alerts.ticketStatusUpdated);
       },
       error: err => {
         this.savingStatus.set(false);
         this.selectedStatus.set(ticket.status);
-        this.error.set(err.error?.message || 'Unable to update ticket status.');
+        this.error.set(getUserFacingError(err, APP_MESSAGES.errors.updateTicketStatus));
       }
     });
   }

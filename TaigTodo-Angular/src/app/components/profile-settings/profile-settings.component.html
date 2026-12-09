@@ -9,7 +9,7 @@
   </header>
 
   <p *ngIf="error()" class="alert alert-error">{{ error() }}</p>
-  <div *ngIf="loading()" class="empty-state"><span class="spinner spinner-dark"></span><p>Loading profile…</p></div>
+  <app-loading-skeleton *ngIf="loading()" variant="profile" label="Loading profile"></app-loading-skeleton>
 
   <section *ngIf="!loading() && profile() as userProfile" class="settings-card profile-settings-card">
     <div class="profile-avatar-section">
@@ -39,7 +39,7 @@
 
 <app-confirm-dialog *ngIf="confirmation()"
   title="Remove profile image?"
-  message="Your profile will show your initials until you upload another image."
+  [message]="messages.confirmations.removeProfileImage"
   confirmLabel="Remove image"
   (confirmed)="confirmRemoveAvatar()" (cancelled)="confirmation.set(false)">
 </app-confirm-dialog>

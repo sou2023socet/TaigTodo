@@ -23,7 +23,7 @@
     <input [(ngModel)]="search" aria-label="Search projects" placeholder="Search projects">
   </label>
 
-  <div *ngIf="loading()" class="empty-state"><span class="spinner spinner-dark"></span><p>Loading projects…</p></div>
+  <app-loading-skeleton *ngIf="loading()" variant="projects" label="Loading projects"></app-loading-skeleton>
   <div *ngIf="!loading() && !visibleProjects.length" class="empty-state project-empty">
     <span class="empty-icon"><app-icon name="folder"></app-icon></span>
     <h2>{{ search ? 'No matching projects' : 'No projects yet' }}</h2>

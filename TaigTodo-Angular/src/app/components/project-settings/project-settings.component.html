@@ -15,7 +15,7 @@
   </nav>
 
   <p *ngIf="error()" class="alert alert-error">{{ error() }}</p>
-  <div *ngIf="loading()" class="empty-state"><span class="spinner spinner-dark"></span><p>Loading project settings…</p></div>
+  <app-loading-skeleton *ngIf="loading()" variant="settings" label="Loading project settings"></app-loading-skeleton>
 
   <section *ngIf="!loading() && settings() as projectSettings" class="settings-card">
     <div class="settings-card-heading">
@@ -59,7 +59,7 @@
 
 <app-confirm-dialog *ngIf="confirmation()"
   [title]="'Archive ' + projectName + '?'"
-  message="This project will be hidden from the workspace. Its tickets will be preserved."
+  [message]="messages.confirmations.archiveProject"
   confirmLabel="Archive project"
   (confirmed)="confirmArchive()" (cancelled)="confirmation.set(false)">
 </app-confirm-dialog>

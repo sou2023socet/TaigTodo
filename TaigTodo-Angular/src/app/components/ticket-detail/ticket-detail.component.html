@@ -4,7 +4,7 @@
     <div class="detail-brand"><span class="taiga-mark">T</span><strong>TaigTodo</strong></div>
   </header>
 
-  <div *ngIf="loading()" class="empty-state"><span class="spinner spinner-dark"></span><p>Loading ticket…</p></div>
+  <app-loading-skeleton *ngIf="loading()" variant="detail" label="Loading ticket"></app-loading-skeleton>
   <p *ngIf="error()" class="alert alert-error">{{ error() }}</p>
   <section *ngIf="ticket() as selectedTicket" class="detail-layout">
     <article class="detail-card detail-main">
@@ -33,7 +33,7 @@
         <div class="section-title"><div><p class="eyebrow">Discussion</p><h2>Comments</h2></div><span>{{ comments().length }}</span></div>
         <div *ngIf="!comments().length" class="comment-empty">No comments yet. Start the conversation.</div>
         <article *ngFor="let comment of comments()" class="comment-row"><span class="avatar">{{ comment.authorUsername.charAt(0).toUpperCase() }}</span><div><strong>{{ comment.authorUsername }}</strong><time>{{ formatDate(comment.createdAt) }}</time><p>{{ comment.body }}</p></div></article>
-        <form class="comment-form" (ngSubmit)="addComment()"><textarea [(ngModel)]="commentBody" name="comment" rows="3" required placeholder="Write an update or question..."></textarea><button class="button button-primary" type="submit" [disabled]="savingComment() || !commentBody.trim()">{{ savingComment() ? 'Posting…' : 'Add comment' }}</button></form>
+        <form class="comment-form" (ngSubmit)="addComment()"><textarea [(ngModel)]="commentBody" name="comment" rows="3" required maxlength="2000" placeholder="Write an update or question..."></textarea><button class="button button-primary" type="submit" [disabled]="savingComment() || !commentBody.trim()">{{ savingComment() ? 'Posting…' : 'Add comment' }}</button></form>
       </div>
     </article>
   </section>

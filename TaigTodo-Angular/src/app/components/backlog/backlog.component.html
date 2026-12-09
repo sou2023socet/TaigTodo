@@ -29,7 +29,7 @@
   <p *ngIf="selectedStatus" class="backlog-drag-hint">Clear the status filter to move tickets between columns.</p>
 
   <p *ngIf="error()" class="alert alert-error">{{ error() }}</p>
-  <div *ngIf="loading()" class="empty-state"><span class="spinner spinner-dark"></span><p>Loading backlog…</p></div>
+  <app-loading-skeleton *ngIf="loading()" variant="backlog" label="Loading project backlog"></app-loading-skeleton>
   <p *ngIf="!loading() && !tickets().length" class="empty-state backlog-empty">No tickets match this view. Try clearing filters or add tickets from the workspace overview.</p>
 
   <div *ngIf="!loading()" class="backlog-board">

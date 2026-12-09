@@ -13,11 +13,14 @@ import { WorkflowStatus } from '../../models/workflow-status.interface';
 import { WorkspaceRole } from '../../models/workspace-role.interface';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../services/toast.service';
+import { LoadingSkeletonComponent } from '../loading-skeleton/loading-skeleton.component';
+import { APP_MESSAGES } from '../../messages/app-messages';
+import { getUserFacingError } from '../../utils/user-facing-error';
 
 @Component({
   selector: 'app-team-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, ConfirmDialogComponent, IconComponent],
+  imports: [CommonModule, FormsModule, ConfirmDialogComponent, IconComponent, LoadingSkeletonComponent],
   templateUrl: './team-settings.component.html'
 })
 export class TeamSettingsComponent implements OnInit {
@@ -90,12 +93,12 @@ export class TeamSettingsComponent implements OnInit {
         this.error.set(null);
         this.workflowStatusService.list().subscribe({
           next: statuses => this.statuses.set(statuses),
-          error: err => this.error.set(err?.error?.message || 'Unable to load ticket statuses.')
+          error: err => this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadTicketStatuses))
         });
         if (settings.canAssignRoles) {
           this.teamService.getRoles().subscribe({
             next: roles => this.roles.set(roles),
-            error: err => this.error.set(err?.error?.message || 'Unable to load workspace roles.')
+            error: err => this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadWorkspaceRoles))
           });
         }
         if (settings.canManageMembers) {
@@ -107,7 +110,7 @@ export class TeamSettingsComponent implements OnInit {
             },
             error: err => {
               this.projectsLoading.set(false);
-              this.error.set(err?.error?.message || 'Unable to load workspace projects.');
+              this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadProjectOptions));
             }
           });
         } else {
@@ -116,7 +119,7 @@ export class TeamSettingsComponent implements OnInit {
       },
       error: err => {
         this.loading.set(false);
-        this.error.set(err?.error?.message || 'Unable to load team settings.');
+        this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadTeamSettings));
       }
     });
   }
@@ -143,7 +146,7 @@ export class TeamSettingsComponent implements OnInit {
         error: err => {
           if (this.selectedUsername() === member.username) {
             this.projectAssignmentsLoading.set(false);
-            this.error.set(err?.error?.message || 'Unable to load member project access.');
+            this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadMemberProjectAccess));
           }
         }
       });
@@ -168,11 +171,11 @@ export class TeamSettingsComponent implements OnInit {
       next: assignments => {
         this.memberProjects.set(assignments.projectNames);
         this.saving.set(false);
-        this.toastService.show(`${username}'s project access was updated.`);
+        this.toastService.show(APP_MESSAGES.alerts.projectAccessUpdated(username));
       },
       error: err => {
         this.saving.set(false);
-        this.error.set(err?.error?.message || 'Unable to update member project access.');
+        this.error.set(getUserFacingError(err, APP_MESSAGES.errors.updateMemberProjectAccess));
       }
     });
   }
@@ -227,18 +230,18 @@ export class TeamSettingsComponent implements OnInit {
         }).subscribe({
           next: () => {
             this.saving.set(false);
-            this.toastService.show(`${member.username}'s settings were updated.`);
+            this.toastService.show(APP_MESSAGES.alerts.memberSettingsUpdated(member.username));
             this.loadSettings();
           },
           error: err => {
             this.saving.set(false);
-            this.error.set(err?.error?.message || 'Role was saved, but profile details could not be updated.');
+            this.error.set(APP_MESSAGES.errors.memberProfilePartialUpdate);
           }
         });
       },
       error: err => {
         this.saving.set(false);
-        this.error.set(err?.error?.message || 'Unable to update member permissions.');
+        this.error.set(getUserFacingError(err, APP_MESSAGES.errors.updateMemberPermissions));
       }
     });
   }
@@ -250,30 +253,30 @@ export class TeamSettingsComponent implements OnInit {
     this.teamService.updateMemberStatus(member.username, next).subscribe({
       next: () => {
         this.saving.set(false);
-        this.toastService.show(`${member.username} is now ${next.toLowerCase()}.`);
+        this.toastService.show(APP_MESSAGES.alerts.memberStatusUpdated(member.username, next));
         this.loadSettings();
       },
       error: err => {
         this.saving.set(false);
-        this.error.set(err?.error?.message || 'Unable to update member status.');
+        this.error.set(getUserFacingError(err, APP_MESSAGES.errors.updateMemberStatus));
       }
     });
   }
 
   deleteMember(member: Member): void {
     if (!this.settings()?.canManageMembers || this.saving()) return;
-    this.askConfirmation('Remove team member', `Remove ${member.username} from this workspace?`, 'Remove', () => {
+    this.askConfirmation('Remove team member', APP_MESSAGES.confirmations.removeTeamMember(member.username), 'Remove', () => {
       this.saving.set(true);
       this.teamService.deleteMember(member.username).subscribe({
         next: () => {
           this.saving.set(false);
           this.selectedUsername.set(null);
-          this.toastService.show(`${member.username} was removed from the workspace.`);
+          this.toastService.show(APP_MESSAGES.alerts.memberRemoved(member.username));
           this.loadSettings();
         },
         error: err => {
           this.saving.set(false);
-          this.error.set(err?.error?.message || 'Unable to remove this member.');
+          this.error.set(getUserFacingError(err, APP_MESSAGES.errors.deleteMember));
         }
       });
     });
@@ -288,12 +291,12 @@ export class TeamSettingsComponent implements OnInit {
         this.saving.set(false);
         this.showInvite = false;
         this.inviteForm = this.emptyInvite();
-        this.toastService.show(`${member.name || member.username} was added to the team.`);
+        this.toastService.show(APP_MESSAGES.alerts.teamMemberAdded(member.name || member.username));
         this.loadSettings();
       },
       error: err => {
         this.saving.set(false);
-        this.error.set(err?.error?.message || 'Unable to add this team member.');
+        this.error.set(getUserFacingError(err, APP_MESSAGES.errors.addMember));
       }
     });
   }
@@ -337,29 +340,29 @@ export class TeamSettingsComponent implements OnInit {
         this.showRoleForm = false;
         this.editingRole.set(null);
         this.roleForm = this.emptyRoleForm();
-        this.toastService.show('Workspace role saved.');
+        this.toastService.show(APP_MESSAGES.alerts.workspaceRoleSaved);
         this.loadSettings();
       },
       error: err => {
         this.saving.set(false);
-        this.error.set(err?.error?.message || 'Unable to save workspace role.');
+        this.error.set(getUserFacingError(err, APP_MESSAGES.errors.saveWorkspaceRole));
       }
     });
   }
 
   deleteRole(role: WorkspaceRole): void {
     if (!this.settings()?.canManageRoles || role.system || this.saving()) return;
-    this.askConfirmation(`Delete ${role.name} role`, 'This role will no longer be available for workspace members.', 'Delete role', () => {
+    this.askConfirmation(`Delete ${role.name} role`, APP_MESSAGES.confirmations.deleteRole(role.name), 'Delete role', () => {
       this.saving.set(true);
       this.teamService.deleteRoleDefinition(role.name).subscribe({
         next: () => {
           this.saving.set(false);
-          this.toastService.show(`${role.name} role deleted.`);
+          this.toastService.show(APP_MESSAGES.alerts.workspaceRoleDeleted(role.name));
           this.loadSettings();
         },
         error: err => {
           this.saving.set(false);
-          this.error.set(err?.error?.message || 'Unable to delete this role.');
+          this.error.set(getUserFacingError(err, APP_MESSAGES.errors.deleteWorkspaceRole));
         }
       });
     });
@@ -384,29 +387,29 @@ export class TeamSettingsComponent implements OnInit {
         this.showStatusForm = false;
         this.editingStatusKey.set(null);
         this.statusForm = this.emptyStatusForm();
-        this.toastService.show('Ticket status saved.');
+        this.toastService.show(APP_MESSAGES.alerts.ticketStatusSaved);
         this.loadSettings();
       },
       error: err => {
         this.saving.set(false);
-        this.error.set(err?.error?.message || 'Unable to save ticket status.');
+        this.error.set(getUserFacingError(err, APP_MESSAGES.errors.saveTicketStatus));
       }
     });
   }
 
   deleteStatus(status: WorkflowStatus): void {
     if (!this.settings()?.canManageStatuses || this.saving()) return;
-    this.askConfirmation(`Delete ${status.label} status`, 'Tickets using this status may need to be updated.', 'Delete status', () => {
+    this.askConfirmation(`Delete ${status.label} status`, APP_MESSAGES.confirmations.deleteTicketStatus, 'Delete status', () => {
       this.saving.set(true);
       this.workflowStatusService.delete(status.key).subscribe({
         next: () => {
           this.saving.set(false);
-          this.toastService.show(`${status.label} status deleted.`);
+          this.toastService.show(APP_MESSAGES.alerts.ticketStatusDeleted(status.label));
           this.loadSettings();
         },
         error: err => {
           this.saving.set(false);
-          this.error.set(err?.error?.message || 'Unable to delete this status.');
+          this.error.set(getUserFacingError(err, APP_MESSAGES.errors.deleteTicketStatus));
         }
       });
     });

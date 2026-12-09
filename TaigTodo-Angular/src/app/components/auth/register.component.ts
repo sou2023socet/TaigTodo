@@ -3,6 +3,8 @@ import { Component } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
+import { APP_MESSAGES } from '../../messages/app-messages';
+import { getUserFacingError } from '../../utils/user-facing-error';
 
 @Component({
   selector: 'app-register',
@@ -11,6 +13,7 @@ import { AuthService } from '../../services/auth.service';
   templateUrl: './register.component.html'
 })
 export class RegisterComponent {
+  readonly messages = APP_MESSAGES;
   registerForm: FormGroup;
   loading = false;
   error: string | null = null;
@@ -25,7 +28,7 @@ export class RegisterComponent {
       tenantId: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(100)]],
       name: ['', [Validators.required, Validators.maxLength(200)]],
       username: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(100)]],
-      emailAddress: ['', [Validators.required, Validators.email]],
+      emailAddress: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
       password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128), this.passwordValidator]],
       confirmPassword: ['', [Validators.required]]
     }, { validators: this.passwordMatchValidator });
@@ -45,6 +48,7 @@ export class RegisterComponent {
   }
 
   onSubmit(): void {
+    if (this.loading) return;
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
       return;
@@ -60,7 +64,7 @@ export class RegisterComponent {
       },
       error: err => {
         this.loading = false;
-        this.error = err.error?.message || 'Registration failed';
+        this.error = getUserFacingError(err, APP_MESSAGES.errors.registration);
       }
     });
   }

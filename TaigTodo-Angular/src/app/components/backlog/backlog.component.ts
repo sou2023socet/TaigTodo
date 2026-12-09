@@ -9,11 +9,14 @@ import { WorkflowStatus } from '../../models/workflow-status.interface';
 import { WorkflowStatusService } from '../../services/workflow-status.service';
 import { combineLatest } from 'rxjs';
 import { IconComponent } from '../icon/icon.component';
+import { LoadingSkeletonComponent } from '../loading-skeleton/loading-skeleton.component';
+import { APP_MESSAGES } from '../../messages/app-messages';
+import { getUserFacingError } from '../../utils/user-facing-error';
 
 @Component({
   selector: 'app-backlog',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, IconComponent],
+  imports: [CommonModule, FormsModule, RouterLink, IconComponent, LoadingSkeletonComponent],
   templateUrl: './backlog.component.html'
 })
 export class BacklogComponent implements OnInit {
@@ -42,7 +45,7 @@ export class BacklogComponent implements OnInit {
   ngOnInit(): void {
     this.workflowStatusService.list().subscribe({
       next: statuses => this.statuses.set(statuses),
-      error: err => this.error.set(err?.error?.message || 'Unable to load ticket statuses.')
+      error: err => this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadTicketStatuses))
     });
     combineLatest([this.route.paramMap, this.route.queryParamMap]).subscribe(([params, query]) => {
       this.projectName = params.get('projectName') || '';
@@ -103,7 +106,7 @@ export class BacklogComponent implements OnInit {
       error: err => {
         this.tickets.set([]);
         this.loading.set(false);
-        this.error.set(err?.error?.message || 'Unable to load this project backlog.');
+        this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadBacklog));
       }
     });
   }
@@ -163,7 +166,7 @@ export class BacklogComponent implements OnInit {
       },
       error: err => {
         this.updatingTicketId.set(null);
-        this.error.set(err?.error?.message || 'Unable to update ticket status.');
+        this.error.set(getUserFacingError(err, APP_MESSAGES.errors.updateTicketStatus));
       }
     });
   }

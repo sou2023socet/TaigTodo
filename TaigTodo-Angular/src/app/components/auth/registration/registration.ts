@@ -4,6 +4,8 @@ import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../services/auth.service';
 import { AuthRequest } from '../../../models/auth-request.interface';
+import { APP_MESSAGES } from '../../../messages/app-messages';
+import { getUserFacingError } from '../../../utils/user-facing-error';
 
 @Component({
   selector: 'app-registration',
@@ -14,6 +16,7 @@ import { AuthRequest } from '../../../models/auth-request.interface';
 })
 
 export class Registration {
+  readonly messages = APP_MESSAGES;
   registerForm: FormGroup;
   loading = false;
   error: string | null = null;
@@ -60,7 +63,7 @@ export class Registration {
         },
         error: (err) => {
           this.loading = false;
-          this.error = err.error?.message || 'Registration failed';
+          this.error = getUserFacingError(err, APP_MESSAGES.errors.registration);
         }
       });
     }

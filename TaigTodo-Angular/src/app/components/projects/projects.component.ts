@@ -6,11 +6,14 @@ import { ProjectsService } from '../../services/projects.service';
 import { TodoService } from '../../services/todo.service';
 import { ProjectSummary } from '../../models/project.interface';
 import { IconComponent } from '../icon/icon.component';
+import { LoadingSkeletonComponent } from '../loading-skeleton/loading-skeleton.component';
+import { APP_MESSAGES } from '../../messages/app-messages';
+import { getUserFacingError } from '../../utils/user-facing-error';
 
 @Component({
   selector: 'app-projects',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, IconComponent],
+  imports: [CommonModule, FormsModule, RouterLink, IconComponent, LoadingSkeletonComponent],
   templateUrl: './projects.component.html'
 })
 export class ProjectsComponent implements OnInit {
@@ -49,7 +52,7 @@ export class ProjectsComponent implements OnInit {
       },
       error: err => {
         this.loading.set(false);
-        this.error.set(err?.error?.message || 'Unable to load projects.');
+        this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadProjects));
       }
     });
   }
@@ -63,7 +66,7 @@ export class ProjectsComponent implements OnInit {
         this.creating.set(false);
         this.router.navigate(['/projects', name, 'dashboard']);
       },
-      error: err => this.error.set(err?.error?.message || 'Unable to create project.')
+      error: err => this.error.set(getUserFacingError(err, APP_MESSAGES.errors.createProject))
     });
   }
 
