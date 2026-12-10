@@ -1,0 +1,58 @@
+<main class="auth-shell">
+  <section class="auth-panel">
+    <div class="auth-brand" aria-label="TaigTodo">
+      <app-brand-mark></app-brand-mark>
+      <strong>TaigTodo</strong>
+    </div>
+    <h1>{{ loginCodeStep ? 'Check your email' : 'Welcome back' }}</h1>
+    <p class="muted">{{ loginCodeStep ? 'Enter the six-digit sign-in code to continue.' : 'Sign in to pick up where you left off.' }}</p>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="form-stack">
+      <label *ngIf="!loginCodeStep" class="field">
+        <span>Workspace ID</span>
+        <input formControlName="tenantId" type="text" minlength="3" maxlength="100" placeholder="e.g. demo-tenant" autocomplete="organization">
+        <small *ngIf="loginForm.get('tenantId')?.touched && loginForm.get('tenantId')?.invalid" class="form-hint">
+          {{ loginForm.get('tenantId')?.hasError('required') ? messages.validation.required('Workspace ID') : messages.validation.lengthRange('Workspace ID', 3, 100) }}
+        </small>
+      </label>
+      <label *ngIf="!loginCodeStep" class="field">
+        <span>Username or email</span>
+        <input formControlName="username" type="text" minlength="3" maxlength="100" placeholder="you@example.com" autocomplete="username">
+        <small *ngIf="loginForm.get('username')?.touched && loginForm.get('username')?.invalid" class="form-hint">
+          {{ loginForm.get('username')?.hasError('required') ? messages.validation.required('Username') : messages.validation.lengthRange('Username', 3, 100) }}
+        </small>
+      </label>
+      <label *ngIf="!loginCodeStep" class="field">
+        <span>Password</span>
+        <input formControlName="password" type="password" minlength="8" maxlength="128" placeholder="Enter your password" autocomplete="current-password">
+        <small *ngIf="loginForm.get('password')?.touched && loginForm.get('password')?.invalid" class="form-hint">
+          {{ loginForm.get('password')?.hasError('required') ? messages.validation.required('Password') : messages.validation.lengthRange('Password', 8, 128) }}
+        </small>
+      </label>
+
+      <label *ngIf="loginCodeStep" class="field">
+        <span>Email code</span>
+        <input formControlName="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+      </label>
+
+      <label *ngIf="loginCodeStep" class="auth-remember">
+        <input formControlName="trustBrowser" type="checkbox">
+        <span>Trust this browser for 2 days and skip the email code next time. Use this only on a private device.</span>
+      </label>
+
+      <app-alert-message [message]="notice" kind="success"></app-alert-message>
+      <app-alert-message [message]="error" kind="error"></app-alert-message>
+      <button *ngIf="!verificationRequired" class="button button-primary button-wide" type="submit" [disabled]="loading">
+        <span *ngIf="loading" class="spinner"></span>
+        {{ loading ? (loginCodeStep ? 'Verifying…' : 'Signing in…') : (loginCodeStep ? 'Verify code' : 'Sign in') }}
+      </button>
+      <button *ngIf="verificationRequired" class="button button-secondary button-wide" type="button" [disabled]="loading" (click)="resendVerification()">
+        {{ loading ? 'Sending…' : 'Resend confirmation email' }}
+      </button>
+      <button *ngIf="loginCodeStep" class="button button-quiet button-wide" type="button" (click)="backToSignIn()">Back to sign in</button>
+    </form>
+
+    <p *ngIf="!loginCodeStep && !verificationRequired" class="auth-footer"><a routerLink="/forgot-password" queryParamsHandling="preserve">Forgot your password?</a></p>
+    <p class="auth-footer">New here? <a routerLink="/register" queryParamsHandling="preserve">Create an account</a></p>
+  </section>
+</main>

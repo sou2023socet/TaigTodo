@@ -57,26 +57,36 @@
 
 ## Core Files
 
+### Application Structure
+- `src/app/auth/` — authentication screens and supporting auth components
+- `src/app/core/` — configuration, guards, interceptors, messages, models, services, and utilities
+- `src/app/layouts/` — authenticated workspace shell
+- `src/app/pages/` — routed workspace screens
+- `src/app/shared/components/` — reusable UI components and their templates
+- `src/styles/tokens.css` — shared light/dark theme color tokens
+- `public/assets/` — logos, icons, illustrations, and app artifacts
+- `public/favicon.svg` — styled TaigTodo browser-tab icon
+
 ### Models
-- `src/app/models/status.enum.ts`
-- `src/app/models/priority.enum.ts`
-- `src/app/models/api-response.interface.ts`
-- `src/app/models/auth-request.interface.ts`
-- `src/app/models/auth-response.interface.ts`
-- `src/app/models/todo.interface.ts`
-- `src/app/models/todo-request.interface.ts`
-- `src/app/models/page-response.interface.ts`
-- `src/app/models/csrf-token.interface.ts`
+- `src/app/core/models/status.enum.ts`
+- `src/app/core/models/priority.enum.ts`
+- `src/app/core/models/api-response.interface.ts`
+- `src/app/core/models/auth-request.interface.ts`
+- `src/app/core/models/auth-response.interface.ts`
+- `src/app/core/models/todo.interface.ts`
+- `src/app/core/models/todo-request.interface.ts`
+- `src/app/core/models/page-response.interface.ts`
+- `src/app/core/models/csrf-token.interface.ts`
 
 ### Services
-- `src/app/services/api.service.ts`
-- `src/app/services/auth.service.ts`
-- `src/app/services/todo.service.ts`
+- `src/app/core/services/api.service.ts`
+- `src/app/core/services/auth.service.ts`
+- `src/app/core/services/todo.service.ts`
 
 ### Components
-- `src/app/components/auth/login.component.ts`
-- `src/app/components/auth/register.component.ts`
-- `src/app/components/dashboard/dashboard.component.ts`
+- `src/app/auth/login.component.ts`
+- `src/app/auth/register.component.ts`
+- `src/app/pages/dashboard/dashboard.component.ts`
 
 ### Routing / App Shell
 - `src/app/app.routes.ts`
@@ -85,11 +95,13 @@
 - `src/app/app.ts`
 
 ### Guard
-- `src/app/guards/auth.guard.ts`
+- `src/app/core/guards/auth.guard.ts`
 
 ---
 
 ## Notes
 - The frontend is currently built for Angular’s standalone component setup.
+- Routed authentication and workspace screens are lazy-loaded.
+- Shared theme colors are defined in `src/styles/tokens.css` and consumed by the global and shared-component styles.
 - The dashboard uses Tailwind utility classes for responsive styling.
 - The app currently has a local in-memory section add prompt; backend section persistence is not yet implemented.

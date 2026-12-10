@@ -12,10 +12,10 @@
 .session-expired-dialog {
   width: min(100%, 430px);
   padding: 30px;
-  color: var(--ink, #172033);
+  color: var(--ink);
   text-align: center;
-  background: var(--surface, #fff);
-  border: 1px solid var(--line, #e2e8f0);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 20px;
   box-shadow: 0 24px 80px rgba(0, 0, 0, .28);
 }
@@ -26,16 +26,16 @@
   height: 52px;
   margin: 0 auto 16px;
   place-items: center;
-  color: #b42318;
+  color: var(--color-danger-text);
   font-size: 26px;
   font-weight: 800;
-  background: #fee4e2;
+  background: var(--color-danger-bg);
   border-radius: 50%;
 }
 
 .session-expired-eyebrow {
   margin: 0 0 7px;
-  color: var(--muted, #667085);
+  color: var(--muted);
   font-size: 11px;
   font-weight: 750;
   letter-spacing: .09em;
@@ -50,7 +50,7 @@
 
 .session-expired-dialog > p:not(.session-expired-eyebrow) {
   margin: 12px 0 22px;
-  color: var(--muted, #667085);
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -58,7 +58,7 @@
 .session-expired-dialog strong {
   display: inline-grid;
   min-width: 30px;
-  color: var(--ink, #172033);
+  color: var(--ink);
   font-size: 18px;
   font-variant-numeric: tabular-nums;
 }

@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
-import { UnauthorizedSessionService } from './services/unauthorized-session.service';
+import { UnauthorizedSessionService } from './core/services/unauthorized-session.service';
 import { vi } from 'vitest';
 
 describe('App', () => {

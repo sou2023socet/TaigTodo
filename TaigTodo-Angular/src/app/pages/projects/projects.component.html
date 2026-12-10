@@ -1,0 +1,51 @@
+<main class="content">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Workspace / Projects</p>
+      <h1>Projects</h1>
+      <p class="page-description">A clear view of the work happening across your workspace.</p>
+    </div>
+    <button *ngIf="canCreateProjects()" class="button button-primary" type="button" (click)="creating.set(!creating())">
+      <ng-container *ngIf="creating(); else createProjectLabel">Cancel</ng-container>
+      <ng-template #createProjectLabel><app-icon name="plus"></app-icon> New project</ng-template>
+    </button>
+  </header>
+
+  <app-alert-message [message]="error()" kind="error"></app-alert-message>
+  <form *ngIf="creating()" class="inline-create-form" (ngSubmit)="createProject()">
+    <label class="sr-only" for="new-project-name">Project name</label>
+    <input id="new-project-name" name="projectName" [(ngModel)]="projectName" required maxlength="100" placeholder="Name your project">
+    <button class="button button-primary" type="submit" [disabled]="!projectName.trim()">Create project</button>
+  </form>
+
+  <app-search-field variant="project" [(value)]="search"
+    aria-label="Search projects" placeholder="Search projects"></app-search-field>
+
+  <app-loading-skeleton *ngIf="loading()" variant="projects" label="Loading projects"></app-loading-skeleton>
+  <div *ngIf="!loading() && !visibleProjects.length" class="empty-state project-empty">
+    <span class="empty-icon"><app-icon name="folder"></app-icon></span>
+    <h2>{{ search ? 'No matching projects' : 'No projects yet' }}</h2>
+    <p>{{ search ? 'Try another search.' : 'Create a project to give your team a place to organize work.' }}</p>
+    <button *ngIf="canCreateProjects() && !search" class="button button-secondary" type="button" (click)="creating.set(true)">Create your first project</button>
+  </div>
+
+  <section *ngIf="!loading() && visibleProjects.length" class="project-grid" aria-label="Projects">
+    <article *ngFor="let project of visibleProjects" class="project-card">
+      <div class="project-card-heading">
+        <span class="project-symbol"><app-icon [name]="project.icon"></app-icon></span>
+        <div class="project-card-title"><h2><a [routerLink]="['/projects', project.name, 'dashboard']">{{ project.name }}</a></h2><span>Project</span></div>
+        <a class="icon-button project-settings-link" [routerLink]="['/projects', project.name, 'settings']"
+          [queryParams]="{ returnUrl: '/projects' }" [attr.aria-label]="'Settings for ' + project.name"><app-icon name="more"></app-icon></a>
+      </div>
+      <p class="project-description">{{ project.description || 'Keep tickets, delivery, and team updates together.' }}</p>
+      <div class="project-card-stats">
+        <span><strong>{{ project.ticketCount }}</strong> tickets</span>
+        <span><strong>{{ completionPercent(project) }}%</strong> complete</span>
+      </div>
+      <div class="progress-track" role="progressbar" [attr.aria-valuenow]="completionPercent(project)" aria-valuemin="0" aria-valuemax="100">
+        <span [style.width.%]="completionPercent(project)"></span>
+      </div>
+      <a class="project-open-link" [routerLink]="['/projects', project.name, 'dashboard']">Open project dashboard <app-icon name="arrow-right"></app-icon></a>
+    </article>
+  </section>
+</main>

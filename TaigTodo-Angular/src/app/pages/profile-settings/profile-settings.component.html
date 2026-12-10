@@ -1,0 +1,45 @@
+<main class="content">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Workspace / Settings</p>
+      <h1>Your profile</h1>
+      <p class="page-description">Update your personal details and profile image.</p>
+    </div>
+    <!-- <a class="button button-secondary" routerLink="/team/settings">Team settings</a> -->
+  </header>
+
+  <app-alert-message [message]="error()" kind="error"></app-alert-message>
+  <app-loading-skeleton *ngIf="loading()" variant="profile" label="Loading profile"></app-loading-skeleton>
+
+  <section *ngIf="!loading() && profile() as userProfile" class="settings-card profile-settings-card">
+    <div class="profile-avatar-section">
+      <img *ngIf="userProfile.avatarUrl; else initials" class="profile-avatar" [src]="userProfile.avatarUrl" alt="Your profile">
+      <ng-template #initials><span class="profile-avatar profile-avatar-fallback">{{ (userProfile.name || userProfile.username).charAt(0).toUpperCase() }}</span></ng-template>
+      <div>
+        <h2>{{ userProfile.name }}</h2>
+        <p>{{ userProfile.username }} · {{ userProfile.role }} · {{ userProfile.accountStatus }}</p>
+        <label class="button button-secondary upload-button">
+          {{ saving() ? 'Uploading…' : 'Upload image' }}
+          <input type="file" accept="image/png,image/jpeg" (change)="upload($event)" [disabled]="saving()">
+        </label>
+        <button *ngIf="userProfile.avatarUrl" type="button" class="button button-quiet" (click)="removeAvatar()" [disabled]="saving()">Remove image</button>
+        <small class="profile-image-hint">PNG or JPEG, max 2 MB. Images are stored with your workspace data.</small>
+      </div>
+    </div>
+
+    <form class="settings-form" (ngSubmit)="save()">
+      <label class="field"><span>Full name</span><input [(ngModel)]="form.name" name="name" required maxlength="200"></label>
+      <label class="field"><span>Email address</span><input [(ngModel)]="form.emailAddress" name="emailAddress" type="email" required maxlength="254"></label>
+      <label class="field"><span>Username</span><input [value]="userProfile.username" readonly></label>
+      <label class="field"><span>Account status</span><input [value]="userProfile.accountStatus" readonly></label>
+      <div class="settings-actions"><button class="button button-primary" type="submit" [disabled]="saving() || !form.name.trim() || !form.emailAddress.trim()">Save profile</button></div>
+    </form>
+  </section>
+</main>
+
+<app-confirm-dialog *ngIf="confirmation()"
+  title="Remove profile image?"
+  [message]="messages.confirmations.removeProfileImage"
+  confirmLabel="Remove image"
+  (confirmed)="confirmRemoveAvatar()" (cancelled)="confirmation.set(false)">
+</app-confirm-dialog>
