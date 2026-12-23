@@ -138,8 +138,37 @@ public class AuthService {
         return userRepository.save(member);
     }
 
-    public UserAccount updateMemberProfile(String username, String tenantId, String name, String emailAddress) {
-        return updateOwnProfile(username, tenantId, name, emailAddress);
+    public UserAccount updateMemberProfile(
+            String username, String tenantId, String name, String emailAddress,
+            String newUsername, String temporaryPassword) {
+        UserAccount member = userRepository.findByUsernameAndTenantId(username, tenantId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found for tenant"));
+        String normalizedUsername = newUsername.trim();
+        if (normalizedUsername.length() < 3 || normalizedUsername.length() > 100) {
+            throw new IllegalArgumentException("Username must be between 3 and 100 characters");
+        }
+        if (!member.getUsername().equals(normalizedUsername)
+                && userRepository.findByUsername(normalizedUsername).isPresent()) {
+            throw new IllegalArgumentException("Username is already in use");
+        }
+        String normalizedEmail = emailAddress.trim().toLowerCase();
+        if (!member.getEmailAddress().equalsIgnoreCase(normalizedEmail)
+                && userRepository.existsByEmailAddress(normalizedEmail)) {
+            throw new IllegalArgumentException("Email address is already in use");
+        }
+        member.setUsername(normalizedUsername);
+        member.setName(name.trim());
+        if (!member.getEmailAddress().equalsIgnoreCase(normalizedEmail)) {
+            member.setEmailAddress(normalizedEmail);
+            member.setEmailVerified(false);
+        }
+        if (temporaryPassword != null) {
+            if (temporaryPassword.isBlank() || temporaryPassword.length() < 8 || temporaryPassword.length() > 128) {
+                throw new IllegalArgumentException("Temporary password must be between 8 and 128 characters");
+            }
+            member.setPassword(passwordEncoder.encode(temporaryPassword));
+        }
+        return userRepository.save(member);
     }
 
     public void deleteMember(String username, String tenantId) {

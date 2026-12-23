@@ -1,6 +1,7 @@
 package com.example.todolist.controller;
 
 import com.example.todolist.dto.TeamSettingsResponse;
+import com.example.todolist.dto.MemberProfileRequest;
 import com.example.todolist.dto.WorkflowStatusRequest;
 import com.example.todolist.dto.WorkspaceRoleRequest;
 import com.example.todolist.model.Permission;
@@ -11,6 +12,7 @@ import com.example.todolist.service.AuthEmailWorkflowService;
 import com.example.todolist.service.AuthService;
 import com.example.todolist.service.AvatarStorageService;
 import com.example.todolist.service.ProjectAccessService;
+import com.example.todolist.service.TodoService;
 import com.example.todolist.service.WorkflowStatusService;
 import com.example.todolist.service.WorkspaceRoleService;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,6 +37,7 @@ class PermissionManagementControllerTest {
     @Mock private AvatarStorageService avatarStorage;
     @Mock private AuthEmailWorkflowService emailWorkflow;
     @Mock private ProjectAccessService projectAccessService;
+    @Mock private TodoService todoService;
     @Mock private WorkflowStatusService statusService;
     @Mock private Authentication authentication;
 
@@ -53,7 +56,7 @@ class PermissionManagementControllerTest {
     @Test
     void teamSettingsReportsRoleAndStatusManagementFromEffectivePermissions() {
         TeamController controller = new TeamController(
-                authService, roleService, avatarStorage, emailWorkflow, projectAccessService);
+                authService, roleService, avatarStorage, emailWorkflow, projectAccessService, todoService);
         when(authService.findByUsernameOrEmailAndTenantId(actor.getUsername(), "tenant-a")).thenReturn(actor);
         WorkspaceRole role = new WorkspaceRole();
         role.setTenantId("tenant-a");
@@ -78,7 +81,7 @@ class PermissionManagementControllerTest {
     @Test
     void roleDefinitionsCanBeManagedByTheManageRolesPermissionWithoutManageTeam() {
         TeamController controller = new TeamController(
-                authService, roleService, avatarStorage, emailWorkflow, projectAccessService);
+                authService, roleService, avatarStorage, emailWorkflow, projectAccessService, todoService);
         when(authService.findByUsernameOrEmailAndTenantId(actor.getUsername(), "tenant-a")).thenReturn(actor);
         when(authService.hasPermission(actor.getUsername(), "tenant-a", Permission.MANAGE_ROLES)).thenReturn(true);
         WorkspaceRole created = new WorkspaceRole();
@@ -93,6 +96,40 @@ class PermissionManagementControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         verify(roleService).save("tenant-a", request, null);
+    }
+
+    @Test
+    void ownerCredentialUpdatesPreserveProjectGrantsAndTicketAssignments() {
+        UserAccount owner = new UserAccount("owner", "old-hash", "tenant-a", "owner@example.com");
+        owner.setName("Owner");
+        owner.setRole("OWNER");
+        UserAccount updated = new UserAccount("new-owner", "new-hash", "tenant-a", "owner@example.com");
+        updated.setRole("OWNER");
+        actor.setRole("ADMIN");
+        WorkspaceRole ownerRole = new WorkspaceRole();
+        ownerRole.setName("OWNER");
+        ownerRole.setPermissions(Set.of(Permission.values()));
+        TeamController controller = new TeamController(
+                authService, roleService, avatarStorage, emailWorkflow, projectAccessService, todoService);
+        when(authService.findByUsernameOrEmailAndTenantId("manager", "tenant-a")).thenReturn(actor);
+        when(authService.findByUsernameOrEmailAndTenantId("owner", "tenant-a")).thenReturn(owner);
+        when(authService.hasPermission("manager", "tenant-a", Permission.MANAGE_TEAM)).thenReturn(true);
+        when(projectAccessService.getAssignedProjectNames("tenant-a", "owner")).thenReturn(Set.of("Atlas"));
+        when(authService.updateMemberProfile(
+                "owner", "tenant-a", "Owner", "owner@example.com", "new-owner", "temporary-password"))
+                .thenReturn(updated);
+        when(roleService.requireRole("tenant-a", "OWNER")).thenReturn(ownerRole);
+        when(roleService.effectivePermissions(updated)).thenReturn(Set.of(Permission.values()));
+
+        var response = controller.updateMemberProfile(
+                "owner",
+                new MemberProfileRequest("new-owner", "Owner", "owner@example.com", "temporary-password"),
+                authentication);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().getData().username()).isEqualTo("new-owner");
+        verify(projectAccessService).replaceAssignedProjects("tenant-a", "new-owner", Set.of("Atlas"));
+        verify(todoService).renameAssignee("tenant-a", "owner", "new-owner");
     }
 
     @Test

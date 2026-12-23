@@ -97,6 +97,16 @@ public class TodoService {
         return saved;
     }
 
+    public void renameAssignee(String tenantId, String previousUsername, String newUsername) {
+        List<Todo> assignedTodos = todoRepository.findByTenantId(tenantId).stream()
+                .filter(todo -> previousUsername.equals(todo.getAssigneeUsername()))
+                .toList();
+        assignedTodos.forEach(todo -> todo.setAssigneeUsername(newUsername));
+        if (!assignedTodos.isEmpty()) {
+            todoRepository.saveAll(assignedTodos);
+        }
+    }
+
     public Todo updateTodoStatus(String id, String status, String tenantId, String username) {
         if (status == null || status.isBlank()) {
             throw new IllegalArgumentException("Todo status cannot be null");

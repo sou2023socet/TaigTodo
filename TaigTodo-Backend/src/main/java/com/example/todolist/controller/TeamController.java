@@ -20,6 +20,7 @@ import com.example.todolist.service.AuthService;
 import com.example.todolist.service.AvatarStorageService;
 import com.example.todolist.service.AuthEmailWorkflowService;
 import com.example.todolist.service.ProjectAccessService;
+import com.example.todolist.service.TodoService;
 import com.example.todolist.service.WorkspaceRoleService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -43,16 +44,18 @@ public class TeamController {
     private final AvatarStorageService avatarStorage;
     private final AuthEmailWorkflowService emailWorkflow;
     private final ProjectAccessService projectAccessService;
+    private final TodoService todoService;
 
     public TeamController(
             AuthService authService, WorkspaceRoleService roleService,
             AvatarStorageService avatarStorage, AuthEmailWorkflowService emailWorkflow,
-            ProjectAccessService projectAccessService) {
+            ProjectAccessService projectAccessService, TodoService todoService) {
         this.authService = authService;
         this.roleService = roleService;
         this.avatarStorage = avatarStorage;
         this.emailWorkflow = emailWorkflow;
         this.projectAccessService = projectAccessService;
+        this.todoService = todoService;
     }
 
     @GetMapping("/projects")
@@ -226,10 +229,26 @@ public class TeamController {
         UserAccount actor = currentUser(authentication, tenantId);
         if (!canManageTeam(actor)) return forbidden("You do not have permission to edit team profiles");
         UserAccount existing = authService.findByUsernameOrEmailAndTenantId(username, tenantId);
-        if ("OWNER".equals(roleOf(existing)) && !"OWNER".equals(roleOf(actor))) return forbidden("Only the owner can edit the owner profile");
+        if ("OWNER".equals(roleOf(existing)) && !isManager(roleOf(actor))) return forbidden("Only workspace managers can edit the owner profile");
+        if ("OWNER".equals(roleOf(existing)) && !"OWNER".equals(roleOf(actor))
+                && (!request.name().equals(existing.getName())
+                || !request.emailAddress().equalsIgnoreCase(existing.getEmailAddress()))) {
+            return forbidden("Only the owner can edit the owner profile details");
+        }
         try {
-            UserAccount updated = authService.updateMemberProfile(existing.getUsername(), tenantId, request.name(), request.emailAddress());
-            if (!existing.getEmailAddress().equalsIgnoreCase(updated.getEmailAddress())) {
+            String previousUsername = existing.getUsername();
+            String previousEmailAddress = existing.getEmailAddress();
+            String newUsername = request.username().trim();
+            Set<String> assignedProjects = previousUsername.equals(newUsername)
+                    ? null : projectAccessService.getAssignedProjectNames(tenantId, previousUsername);
+            UserAccount updated = authService.updateMemberProfile(
+                    previousUsername, tenantId, request.name(), request.emailAddress(),
+                    newUsername, request.temporaryPassword());
+            if (assignedProjects != null) {
+                projectAccessService.replaceAssignedProjects(tenantId, newUsername, assignedProjects);
+                todoService.renameAssignee(tenantId, previousUsername, newUsername);
+            }
+            if (!previousEmailAddress.equalsIgnoreCase(updated.getEmailAddress())) {
                 try {
                     emailWorkflow.sendVerification(updated);
                 } catch (MailException ex) {
