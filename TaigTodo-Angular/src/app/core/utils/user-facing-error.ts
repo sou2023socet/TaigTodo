@@ -38,6 +38,9 @@ export function getUserFacingError(error: unknown, fallback: string = APP_MESSAG
     const body = getBody(response['error']);
     const message = getMessage(body);
     if (message && /expired token|invalid token/i.test(message)) return APP_MESSAGES.errors.sessionExpired;
+    if (message && /unauthorized/i.test(message)) {
+      return fallback;
+    }
   }
   const body = getBody(response['error']);
   const message = getMessage(body);

@@ -21,7 +21,8 @@ import { BrandMarkComponent } from '../../shared/components/brand-mark/brand-mar
   selector: 'app-ticket-detail',
   standalone: true,
   imports: [NgFor, NgIf, FormsModule, IconComponent, LoadingSkeletonComponent, AlertMessageComponent, BrandMarkComponent],
-  templateUrl: './ticket-detail.component.html'
+  templateUrl: './ticket-detail.component.html',
+  styleUrl: './ticket-detail.component.css'
 })
 export class TicketDetailComponent implements OnInit {
   ticket = signal<Todo | null>(null);

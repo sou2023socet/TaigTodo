@@ -1,0 +1,49 @@
+.team-panel-description{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+.team-member-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+.team-member-count{color:var(--muted);font-size:11px;white-space:nowrap}
+.account-status-badge{display:inline-flex;min-height:28px;align-items:center;gap:7px;padding:0 9px;color:var(--color-account-success);background:var(--color-success-soft);border-radius:999px;font-size:10px;font-weight:750;white-space:nowrap}
+.account-status-badge.disabled{color:var(--color-account-warning);background:var(--color-account-warning-background)}
+.team-status-dot{width:7px;height:7px;background:var(--color-status-green);border-radius:50%}
+.account-status-badge.disabled .team-status-dot{background:var(--color-status-amber)}
+.account-status-badge.disabled .team-status-dot{background:var(--color-status-amber)}
+.team-member-empty{margin:0;padding:24px 12px;color:var(--muted);text-align:center;font-size:12px}
+.member-detail-panel{margin-top:20px;padding:clamp(14px,2vw,20px);background:color-mix(in srgb,var(--canvas) 70%,var(--surface));border:1px solid var(--line);border-radius:13px}
+.member-detail-panel .settings-card-heading{padding-bottom:14px;border-bottom:1px solid var(--line)}
+.member-detail-panel h3{margin:0;font-size:17px}
+.permission-summary{display:grid;gap:8px;margin-bottom:16px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.permission-summary p{margin:0;color:var(--muted);font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.permission-summary strong{color:var(--ink)}
+.project-access-editor{min-width:0;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:11px}
+.project-access-editor legend{padding:0 6px;color:var(--ink);font-size:12px;font-weight:750}
+.project-access-editor>p{margin:0 0 12px;color:var(--muted);font-size:11px;line-height:1.5}
+.project-access-editor .project-access-option{overflow-wrap:anywhere}
+.project-access-loading{color:var(--muted);font-size:11px}
+.team-settings-section .role-definition-list{display:grid;gap:8px}
+.team-settings-section .role-definition-row{display:flex;min-width:0;align-items:center;justify-content:space-between;gap:14px;padding:13px 14px;background:var(--canvas);border:1px solid var(--line);border-radius:10px}
+.team-settings-section .role-definition-row.menu-open{position:relative;z-index:2}
+.team-settings-section .role-definition-row>div:first-child{min-width:0}
+.team-settings-section .role-definition-row strong{font-size:12px}
+.team-settings-section .role-definition-row p{margin:4px 0;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+.team-settings-section .role-definition-row small{color:var(--muted);font-size:10px}
+.team-settings-section .settings-card-heading{align-items:center}
+.team-settings-section .settings-card-heading>.button{min-height:44px;padding-inline:18px;border-radius:11px;white-space:nowrap}
+.team-settings-section .status-action-button{min-height:36px;gap:6px;padding-inline:9px;border-radius:8px}
+.team-settings-section .action-menu{position:relative}
+.team-settings-section .action-menu-popover{position:absolute;z-index:20;top:calc(100% + 4px);right:0;display:grid;min-width:132px;gap:2px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 22px rgba(20,29,55,.16)}
+.team-settings-section .action-menu-popover button{min-height:34px;padding:0 10px;color:var(--ink);text-align:left;background:transparent;border:0;border-radius:6px;font-size:11px;font-weight:650}
+.team-settings-section .action-menu-popover button:hover,.team-settings-section .action-menu-popover button:focus-visible{background:color-mix(in srgb,var(--brand) 8%,var(--surface));outline:none}
+.team-settings-section .action-menu-popover button.danger-text{color:var(--danger)}
+.team-settings-section .role-editor{display:grid;gap:18px;padding:18px;margin:0 0 20px;background:color-mix(in srgb,var(--canvas) 72%,var(--surface));border:1px solid var(--line);border-radius:13px}
+.team-settings-section .role-editor .permission-editor{padding:16px;background:var(--surface)}
+.team-settings-section .role-toggle-option{display:flex;width:100%;min-width:0;min-height:48px;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;font-size:11px;font-weight:650}
+.team-settings-section .role-toggle-option.active{color:var(--brand-dark);background:color-mix(in srgb,var(--brand) 8%,var(--surface));border-color:color-mix(in srgb,var(--brand) 55%,var(--line))}
+.team-settings-page .role-toggle-track{display:flex;width:36px;height:21px;flex:0 0 36px;align-items:center;padding:3px;background:color-mix(in srgb,var(--muted) 32%,var(--line));border-radius:999px}
+.team-settings-section .role-toggle-track>span{width:15px;height:15px;background:var(--surface);border-radius:50%;transition:transform .16s}
+.team-settings-section .role-toggle-option.active .role-toggle-track{background:var(--brand)}
+.team-settings-section .role-toggle-option.active .role-toggle-track>span{transform:translateX(15px)}
+.team-settings-section .role-editor .settings-actions .button-primary{min-height:48px;padding-inline:24px;border-radius:11px}
+.team-settings-page input.member-permission-toggle{flex:0 0 38px;margin-left:auto}
+.team-settings-page .status-management-name{display:flex;min-width:0;align-items:center;gap:10px}
+.team-settings-page .status-management-name>div{display:grid;gap:4px}
+.team-settings-page .status-color-dot{width:11px;height:11px;flex:0 0 auto;border-radius:50%}
+@media (max-width:540px){.team-member-toolbar{align-items:stretch;flex-direction:column}.member-detail-panel .settings-card-heading{flex-wrap:nowrap}.team-settings-section .role-definition-row{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:8px;padding:10px 12px}.team-settings-section .role-definition-row>.settings-actions{grid-column:2;grid-row:1;width:auto;justify-content:flex-end}}

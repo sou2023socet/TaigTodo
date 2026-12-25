@@ -22,12 +22,14 @@
     aria-label="Search projects" placeholder="Search projects"></app-search-field>
 
   <app-loading-skeleton *ngIf="loading()" variant="projects" label="Loading projects"></app-loading-skeleton>
-  <div *ngIf="!loading() && !visibleProjects.length" class="empty-state project-empty">
-    <span class="empty-icon"><app-icon name="folder"></app-icon></span>
-    <h2>{{ search ? 'No matching projects' : 'No projects yet' }}</h2>
-    <p>{{ search ? 'Try another search.' : 'Create a project to give your team a place to organize work.' }}</p>
-    <button *ngIf="canCreateProjects() && !search" class="button button-secondary" type="button" (click)="creating.set(true)">Create your first project</button>
-  </div>
+  <app-empty-state *ngIf="!loading() && !visibleProjects.length"
+    class="project-empty"
+    icon="folder"
+    [title]="search ? 'No matching projects' : 'No projects yet'"
+    [description]="search ? 'Try another search.' : 'Create a project to give your team a place to organize work.'"
+    [actionLabel]="canCreateProjects() && !search ? 'Create your first project' : ''"
+    (action)="creating.set(true)">
+  </app-empty-state>
 
   <section *ngIf="!loading() && visibleProjects.length" class="project-grid" aria-label="Projects">
     <article *ngFor="let project of visibleProjects" class="project-card">
@@ -49,3 +51,9 @@
     </article>
   </section>
 </main>
+
+<button *ngIf="canCreateProjects() && !creating()" class="mobile-fab"
+  type="button" [disabled]="loading()" (click)="creating.set(!creating())"
+  [attr.aria-label]="creating() ? 'Cancel new project' : 'New project'">
+  <app-icon [name]="creating() ? 'close' : 'plus'"></app-icon>
+</button>

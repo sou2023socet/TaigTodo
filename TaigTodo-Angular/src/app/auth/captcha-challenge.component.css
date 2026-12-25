@@ -1,0 +1,11 @@
+:host{display:block;min-width:0}
+.captcha-wrap{display:grid;gap:8px;min-width:0}
+.captcha-label{color:var(--muted);font-size:12px;font-weight:700}
+.captcha-host{min-height:65px;overflow:hidden}
+.captcha-local-row{display:grid;grid-template-columns:minmax(0,1fr) 76px 36px;align-items:center;gap:8px;min-height:52px;padding:8px;background:var(--canvas);border:1px solid var(--line);border-radius:10px}
+.captcha-question{min-width:0;color:var(--ink);font-size:15px;font-weight:800;text-align:center}
+.captcha-answer{box-sizing:border-box;width:100%;min-height:36px;padding:6px 8px;text-align:center}
+.captcha-refresh{display:grid;width:36px;height:36px;place-items:center;padding:0;color:var(--brand-dark);background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.captcha-error{color:var(--danger);font-size:13px}
+.captcha-retry{justify-self:start}
+@media(max-width:360px){.captcha-local-row{grid-template-columns:minmax(0,1fr) 66px 36px;gap:6px;padding:7px}}

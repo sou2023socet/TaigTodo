@@ -24,7 +24,8 @@ import { SearchFieldComponent } from '../../shared/components/search-field/searc
   selector: 'app-team-settings',
   standalone: true,
   imports: [CommonModule, FormsModule, ConfirmDialogComponent, IconComponent, LoadingSkeletonComponent, AlertMessageComponent, SearchFieldComponent],
-  templateUrl: './team-settings.component.html'
+  templateUrl: './team-settings.component.html',
+  styleUrls: ['./team-settings.component.css', './team-settings.members.css', './team-settings.roles.css']
 })
 export class TeamSettingsComponent implements OnInit {
   readonly permission = Permission;

@@ -35,7 +35,12 @@
         <!-- <button class="button button-quiet" (click)="clearFilters()">Clear</button> -->
       </div>
       <app-loading-skeleton *ngIf="loading()" variant="dashboard" [viewMode]="viewMode" label="Loading tickets"></app-loading-skeleton>
-      <div *ngIf="!loading() && !todos.length && viewMode === 'list'" class="empty-state"><span class="empty-icon"><app-icon name="check"></app-icon></span><h3>No tasks here yet</h3><p>Create a task to get started.</p><button *ngIf="canPermission(permission.CREATE_TICKET)" class="button button-secondary" (click)="openAddTodoModal()">Create first task</button></div>
+      <app-empty-state *ngIf="!loading() && !todos.length && viewMode === 'list'"
+        title="No tasks here yet"
+        description="Create a task to get started."
+        [actionLabel]="canPermission(permission.CREATE_TICKET) ? 'Create first task' : ''"
+        (action)="openAddTodoModal()">
+      </app-empty-state>
       <div *ngIf="!loading() && todos.length && viewMode === 'list'" class="task-list">
         <article *ngFor="let todo of todos" class="task-row" (dblclick)="openTicket(todo)">
           <div class="task-check" [class.done]="todo.status === 'COMPLETED'"><app-icon name="check"></app-icon></div>
@@ -81,13 +86,18 @@
           </article>
         </section>
       </div>
-      <div *ngIf="!loading() && todos.length && viewMode === 'list'" class="pagination"><button class="button button-quiet" [disabled]="currentPage === 0" (click)="changePage(currentPage - 1)"><app-icon name="arrow-left"></app-icon> Previous</button><span>Page {{ currentPage + 1 }} of {{ totalPages }}</span><button class="button button-quiet" [disabled]="currentPage >= totalPages - 1" (click)="changePage(currentPage + 1)">Next <app-icon name="arrow-right"></app-icon></button></div>
+      <app-pagination *ngIf="!loading() && todos.length && viewMode === 'list'"
+        [currentPage]="currentPage"
+        [totalPages]="totalPages"
+        (previous)="changePage(currentPage - 1)"
+        (next)="changePage(currentPage + 1)">
+      </app-pagination>
     </section>
   </main>
 
-<button *ngIf="permissionsLoading() || canCreateTicket()" class="project-dashboard-create-ticket-fab"
-  type="button" aria-label="Create ticket" title="Create ticket"
-  [disabled]="loading() || permissionsLoading()" (click)="openAddTodoModal()">
+<button *ngIf="(permissionsLoading() || canCreateTicket()) && !showModal" class="mobile-fab"
+  type="button" [disabled]="loading() || permissionsLoading()" (click)="openAddTodoModal()"
+  [attr.aria-label]="loading() || permissionsLoading() ? 'Loading ticket actions' : 'Create ticket'">
   <app-icon name="plus"></app-icon>
 </button>
 

@@ -1,3 +1,4 @@
+import { DestroyRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { NEVER, of, throwError } from 'rxjs';
@@ -49,7 +50,14 @@ describe('ProjectDashboardComponent ticket creation', () => {
       imports: [ProjectDashboardComponent],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ projectName: project.name })) } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            paramMap: of(convertToParamMap({ projectName: project.name })),
+            queryParamMap: of(convertToParamMap({})),
+            snapshot: { queryParamMap: convertToParamMap({}) }
+          }
+        },
         { provide: ProjectsService, useValue: { getSettings, getBacklog } },
         { provide: TeamService, useValue: { getMembers: vi.fn(() => of(members)), getSettings: getTeamSettings } },
         { provide: TodoService, useValue: { createTodo } },
@@ -66,7 +74,8 @@ describe('ProjectDashboardComponent ticket creation', () => {
       TestBed.inject(WorkflowStatusService),
       TestBed.inject(TodoService),
       TestBed.inject(TeamService),
-      TestBed.inject(ToastService)
+      TestBed.inject(ToastService),
+      TestBed.inject(DestroyRef)
     );
     component.projectName = project.name;
     component.project.set(project);
@@ -101,15 +110,14 @@ describe('ProjectDashboardComponent ticket creation', () => {
     expect(getBacklog).toHaveBeenCalled();
   });
 
-  it('shows both create actions when effective permissions load from team settings', () => {
+  it('shows one create action when effective permissions load from team settings', () => {
     const fixture = TestBed.createComponent(ProjectDashboardComponent);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.project-dashboard-create-ticket-inline')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('.project-dashboard-create-ticket-fab')).not.toBeNull();
   });
 
-  it('keeps create actions visible but disabled while dashboard data is loading', () => {
+  it('keeps the create action visible but disabled while dashboard data is loading', () => {
     getSettings.mockReturnValue(NEVER);
     getBacklog.mockReturnValue(NEVER);
     getStatuses.mockReturnValue(NEVER);
@@ -118,11 +126,8 @@ describe('ProjectDashboardComponent ticket creation', () => {
 
     expect(fixture.componentInstance.loading()).toBe(true);
     const inlineButton = fixture.nativeElement.querySelector('.project-dashboard-create-ticket-inline');
-    const floatingButton = fixture.nativeElement.querySelector('.project-dashboard-create-ticket-fab');
     expect(inlineButton).not.toBeNull();
     expect(inlineButton.disabled).toBe(true);
-    expect(floatingButton).not.toBeNull();
-    expect(floatingButton.disabled).toBe(true);
   });
 
   it('does not expose or open ticket creation when permission is denied', () => {
@@ -131,7 +136,7 @@ describe('ProjectDashboardComponent ticket creation', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.project-dashboard-create-ticket-inline')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.project-dashboard-create-ticket-fab')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.mobile-fab')).toBeNull();
     expect(fixture.componentInstance.canCreateTicket()).toBe(false);
     fixture.componentInstance.openCreateTicket();
     expect(fixture.componentInstance.showCreateTicketModal()).toBe(false);
@@ -143,7 +148,7 @@ describe('ProjectDashboardComponent ticket creation', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.project-dashboard-create-ticket-inline')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.project-dashboard-create-ticket-fab')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.mobile-fab')).toBeNull();
     expect(fixture.nativeElement.querySelector('.alert-error').textContent).toContain('Permission service unavailable.');
   });
 

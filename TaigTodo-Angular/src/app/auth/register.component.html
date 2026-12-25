@@ -1,70 +1,125 @@
 <main class="auth-shell">
-  <section class="auth-panel auth-panel-wide">
+  <section class="auth-panel auth-panel-wide" [class.auth-panel-social]="isSocialSignup">
     <div class="auth-brand" aria-label="TaigTodo">
       <app-brand-mark></app-brand-mark>
       <strong>TaigTodo</strong>
+      <span class="auth-brand-label">{{ isSocialSignup ? 'SECURE SIGN-UP' : 'YOUR NEXT CHAPTER' }}</span>
     </div>
-    <h1>Create your workspace account</h1>
-    <p class="muted">A focused space for the work that matters.</p>
+    <ng-container *ngIf="isSocialSignup; else standardHeading">
+      <p class="auth-step-label"><span>01</span> Identity verified <span class="auth-step-current"><span>02</span> Set up your workspace</span></p>
+      <h1>Make it yours</h1>
+      <p class="muted">Your social account is verified. Choose your username, password, and workspace ID.</p>
+    </ng-container>
+    <ng-template #standardHeading>
+      <h1>Create your workspace account</h1>
+      <p class="muted">A focused space for the work that matters.</p>
+    </ng-template>
 
     <app-alert-message [message]="registered ? messages.alerts.registrationSuccess : null" kind="success"></app-alert-message>
     <form *ngIf="!registered" [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="form-stack">
-      <div class="form-grid">
-        <div class="field">
-          <label for="tenantId">Workspace ID</label>
-          <input id="tenantId" formControlName="tenantId" maxlength="100" placeholder="demo-tenant">
-          <span *ngIf="registerForm.get('tenantId')?.touched && registerForm.get('tenantId')?.invalid" class="form-hint">
-            {{ messages.validation.lengthRange('Workspace ID', 3, 100) }}
-          </span>
+      <ng-container *ngIf="isSocialSignup; else standardFields">
+        <div class="auth-identity-card">
+          <span class="auth-identity-check" aria-hidden="true">✓</span>
+          <span><small>VERIFIED EMAIL</small><strong>{{ socialSignup?.emailAddress }}</strong><span>{{ socialSignup?.name }}</span></span>
         </div>
-        <div class="field">
-          <label for="name">Full name</label>
-          <input id="name" formControlName="name" maxlength="200" placeholder="Alex Morgan" autocomplete="name">
-          <span *ngIf="registerForm.get('name')?.touched && registerForm.get('name')?.invalid" class="form-hint">
-            {{ registerForm.get('name')?.hasError('required') ? messages.validation.required('Name') : messages.validation.maxLength('Name', 200) }}
-          </span>
+        <div class="form-grid">
+          <label class="field">
+            <span>Username</span>
+            <input formControlName="username" minlength="3" maxlength="100" autocomplete="username" required>
+            <small *ngIf="registerForm.get('username')?.touched && registerForm.get('username')?.invalid" class="form-hint">
+              {{ messages.validation.lengthRange('Username', 3, 100) }}
+            </small>
+          </label>
+          <label class="field">
+            <span>Workspace ID</span>
+            <input formControlName="tenantId" minlength="3" maxlength="100" placeholder="Choose a workspace ID" autocomplete="organization" required>
+            <small *ngIf="registerForm.get('tenantId')?.touched && registerForm.get('tenantId')?.invalid" class="form-hint">
+              {{ messages.validation.lengthRange('Workspace ID', 3, 100) }}
+            </small>
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input formControlName="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+            <small *ngIf="registerForm.get('password')?.touched && registerForm.get('password')?.invalid" class="form-hint">Use 8-128 characters with uppercase, lowercase, a number, and a symbol.</small>
+          </label>
+          <label class="field">
+            <span>Confirm password</span>
+            <input formControlName="confirmPassword" type="password" maxlength="128" autocomplete="new-password" required>
+            <small *ngIf="registerForm.get('confirmPassword')?.touched && registerForm.get('confirmPassword')?.hasError('required')" class="form-hint">
+              {{ messages.validation.required('Password confirmation') }}
+            </small>
+          </label>
         </div>
-        <div class="field">
-          <label for="username">Username</label>
-          <input id="username" formControlName="username" maxlength="100" placeholder="alex" autocomplete="username">
-          <span *ngIf="registerForm.get('username')?.touched && registerForm.get('username')?.invalid" class="form-hint">
-            {{ messages.validation.lengthRange('Username', 3, 100) }}
-          </span>
+      </ng-container>
+      <ng-template #standardFields>
+        <div class="form-grid">
+          <label class="field">
+            <span>Workspace ID</span>
+            <input formControlName="tenantId" minlength="3" maxlength="100" placeholder="demo-tenant" autocomplete="organization" required>
+            <small *ngIf="registerForm.get('tenantId')?.touched && registerForm.get('tenantId')?.invalid" class="form-hint">
+              {{ messages.validation.lengthRange('Workspace ID', 3, 100) }}
+            </small>
+          </label>
+          <label class="field">
+            <span>Full name</span>
+            <input formControlName="name" maxlength="200" placeholder="Alex Morgan" autocomplete="name" required>
+            <small *ngIf="registerForm.get('name')?.touched && registerForm.get('name')?.invalid" class="form-hint">
+              {{ messages.validation.required('Name') }}
+            </small>
+          </label>
+          <label class="field">
+            <span>Username</span>
+            <input formControlName="username" minlength="3" maxlength="100" placeholder="alex" autocomplete="username" required>
+            <small *ngIf="registerForm.get('username')?.touched && registerForm.get('username')?.invalid" class="form-hint">
+              {{ messages.validation.lengthRange('Username', 3, 100) }}
+            </small>
+          </label>
+          <label class="field">
+            <span>Email address</span>
+            <input formControlName="emailAddress" type="email" maxlength="254" placeholder="alex@example.com" autocomplete="email" required>
+            <small *ngIf="registerForm.get('emailAddress')?.touched && registerForm.get('emailAddress')?.invalid" class="form-hint">
+              {{ messages.validation.email('Email address') }}
+            </small>
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input formControlName="password" type="password" minlength="8" maxlength="128" placeholder="At least 8 characters" autocomplete="new-password" required>
+            <small *ngIf="registerForm.get('password')?.touched && registerForm.get('password')?.invalid" class="form-hint">Use uppercase, lowercase, a number, and a symbol.</small>
+          </label>
+          <label class="field">
+            <span>Confirm password</span>
+            <input formControlName="confirmPassword" type="password" maxlength="128" placeholder="Repeat your password" autocomplete="new-password" required>
+            <small *ngIf="registerForm.get('confirmPassword')?.touched && registerForm.get('confirmPassword')?.hasError('required')" class="form-hint">
+              {{ messages.validation.required('Password confirmation') }}
+            </small>
+          </label>
         </div>
-        <div class="field">
-          <label for="emailAddress">Email address</label>
-          <input id="emailAddress" formControlName="emailAddress" type="email" maxlength="254" placeholder="alex@example.com" autocomplete="email">
-          <span *ngIf="registerForm.get('emailAddress')?.touched && registerForm.get('emailAddress')?.invalid" class="form-hint">
-            {{ messages.validation.email('Email address') }}
-          </span>
-        </div>
-        <div class="field">
-          <label for="password">Password</label>
-          <input id="password" formControlName="password" type="password" minlength="8" maxlength="128" placeholder="At least 8 characters" autocomplete="new-password">
-        </div>
-        <div class="field">
-          <label for="confirmPassword">Confirm password</label>
-          <input id="confirmPassword" formControlName="confirmPassword" type="password" maxlength="128" placeholder="Repeat your password" autocomplete="new-password">
-          <span *ngIf="registerForm.get('confirmPassword')?.touched && registerForm.get('confirmPassword')?.hasError('required')" class="form-hint">
-            {{ messages.validation.required('Password confirmation') }}
-          </span>
-        </div>
-
-        <div class="field">
-          <span class="muted">{{ messages.validation.passwordRequirements }}</span>
-          <span *ngIf="registerForm.get('password')?.touched && registerForm.get('password')?.invalid" class="form-hint">
-            Password does not meet the requirements above.
-          </span>
-        </div>
-      </div>
+      </ng-template>
       <p *ngIf="registerForm.hasError('passwordMismatch') && registerForm.get('confirmPassword')?.touched" class="form-hint">{{ messages.validation.passwordMismatch }}</p>
+      <app-captcha-challenge (tokenChange)="captchaToken = $event"></app-captcha-challenge>
       <app-alert-message [message]="error" kind="error"></app-alert-message>
       <button class="button button-primary button-wide" type="submit" [disabled]="loading">
         <span *ngIf="loading" class="spinner"></span>
-        {{ loading ? 'Creating account…' : 'Create account' }}
+        {{ loading ? 'Creating account…' : (isSocialSignup ? 'Create account and continue' : 'Create account') }}
       </button>
     </form>
 
+    <div *ngIf="!registered && !isSocialSignup" class="auth-social">
+      <div class="auth-divider"><span>Or create an account with</span></div>
+      <ng-container *ngFor="let provider of socialProviders">
+        <a *ngIf="provider.url" class="button auth-provider-button" [href]="provider.url">
+          <span class="auth-provider-mark" [class.auth-provider-google]="provider.key === 'google'" [class.auth-provider-github]="provider.key === 'github'" [class.auth-provider-linkedin]="provider.key === 'linkedin'" aria-hidden="true">{{ provider.mark }}</span>
+          <span>Continue with {{ provider.name }}</span>
+        </a>
+        <button *ngIf="!provider.url" type="button" class="button auth-provider-button" disabled>
+          <span class="auth-provider-mark" aria-hidden="true">{{ provider.mark }}</span>
+          <span>{{ provider.name }} sign-up not configured</span>
+        </button>
+      </ng-container>
+    </div>
+
+    <button *ngIf="isSocialSignup && !registered" type="button" class="button button-quiet button-wide" (click)="cancelSocialSignup()">Cancel social sign-up</button>
     <p class="auth-footer">Already have an account? <a routerLink="/login" queryParamsHandling="preserve">Sign in</a></p>
+    <p class="auth-trust-note"><span aria-hidden="true">✓</span> {{ isSocialSignup ? 'Your email is verified directly with your provider.' : 'Verify your email to activate your account.' }}</p>
   </section>
 </main>

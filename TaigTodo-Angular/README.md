@@ -44,10 +44,17 @@ missing and starts the development server.
 - `/team/settings` - members, roles, permissions, and workflow statuses
 - `/settings/profile` - personal profile and avatar
 - `/ticket/:id` - ticket details and comments
-- `/verify-email`, `/forgot-password`, and `/reset-password` - account workflows
+- `/verify-email`, `/forgot-password`, `/forgot-account`, and `/reset-password` - account workflows
 
 Registration requires email confirmation. Sign-in may require a one-time email
 code, and password recovery uses a one-time link.
+
+Forgot-account recovery uses a six-digit email OTP and requires the workspace ID.
+Cloudflare Turnstile is optional; enable `captchaEnabled` and set `captchaSiteKey`
+at runtime, and set `TAIGTODO_CAPTCHA_SECRET` in the backend environment.
+Google, GitHub, and LinkedIn buttons appear only when their corresponding
+`googleSignInUrl`, `githubSignInUrl`, or `linkedinSignInUrl` runtime URLs are
+configured. Provider client secrets must remain in backend/deployment configuration.
 
 ## Tests and production build
 

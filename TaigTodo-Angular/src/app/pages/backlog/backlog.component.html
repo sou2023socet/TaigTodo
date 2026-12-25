@@ -30,7 +30,12 @@
 
   <app-alert-message [message]="error()" kind="error"></app-alert-message>
   <app-loading-skeleton *ngIf="loading()" variant="backlog" label="Loading project backlog"></app-loading-skeleton>
-  <p *ngIf="!loading() && !tickets().length" class="empty-state backlog-empty">No tickets match this view. Try clearing filters or add tickets from the workspace overview.</p>
+  <app-empty-state *ngIf="!loading() && !tickets().length"
+    class="backlog-empty"
+    title="No tickets match this view"
+    description="Try clearing filters or add tickets from the workspace overview."
+    icon="check">
+  </app-empty-state>
 
   <div *ngIf="!loading()" class="backlog-board">
     <section *ngFor="let status of statuses()" class="backlog-column"
@@ -56,9 +61,16 @@
     </section>
   </div>
 
-  <footer *ngIf="!loading() && totalTickets()" class="pagination">
-    <button class="button button-quiet" type="button" [disabled]="currentPage === 0" (click)="changePage(currentPage - 1)"><app-icon name="arrow-left"></app-icon> Previous</button>
-    <span>Page {{ currentPage + 1 }} of {{ totalPages() }}</span>
-    <button class="button button-quiet" type="button" [disabled]="currentPage >= totalPages() - 1" (click)="changePage(currentPage + 1)">Next <app-icon name="arrow-right"></app-icon></button>
-  </footer>
+  <app-pagination *ngIf="!loading() && totalTickets()"
+    [currentPage]="currentPage"
+    [totalPages]="totalPages()"
+    (previous)="changePage(currentPage - 1)"
+    (next)="changePage(currentPage + 1)">
+  </app-pagination>
 </main>
+
+<button class="mobile-fab" type="button"
+  [attr.aria-label]="'Create ticket in ' + projectName"
+  (click)="openCreateTicket()">
+  <app-icon name="plus"></app-icon>
+</button>

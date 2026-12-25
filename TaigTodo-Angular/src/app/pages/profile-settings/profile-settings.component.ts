@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { UserProfile } from '../../core/models/user-profile.interface';
 import { UserProfileService } from '../../core/services/user-profile.service';
+import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { LoadingSkeletonComponent } from '../../shared/components/loading-skeleton/loading-skeleton.component';
@@ -15,19 +16,24 @@ import { AlertMessageComponent } from '../../shared/components/alert-message/ale
   selector: 'app-profile-settings',
   standalone: true,
   imports: [NgIf, FormsModule, ConfirmDialogComponent, LoadingSkeletonComponent, AlertMessageComponent],
-  templateUrl: './profile-settings.component.html'
+  templateUrl: './profile-settings.component.html',
+  styleUrl: './profile-settings.component.css'
 })
 export class ProfileSettingsComponent implements OnInit {
   readonly messages = APP_MESSAGES;
   profile = signal<UserProfile | null>(null);
   loading = signal(true);
   saving = signal(false);
+  changingPassword = signal(false);
   error = signal<string | null>(null);
+  passwordError = signal<string | null>(null);
   confirmation = signal(false);
   form = { name: '', emailAddress: '' };
+  passwordForm = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
   constructor(
     private profileService: UserProfileService,
+    private authService: AuthService,
     private toastService: ToastService
   ) {}
 
@@ -67,6 +73,37 @@ export class ProfileSettingsComponent implements OnInit {
       error: err => {
         this.saving.set(false);
         this.toastService.show(getUserFacingError(err, APP_MESSAGES.errors.updateProfile), 'error');
+      }
+    });
+  }
+
+  changePassword(): void {
+    if (this.changingPassword()) return;
+    this.passwordError.set(null);
+    const { currentPassword, newPassword, confirmPassword } = this.passwordForm;
+    if (!currentPassword) {
+      this.passwordError.set('Enter your current password.');
+      return;
+    }
+    if (!/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,128}$/.test(newPassword)) {
+      this.passwordError.set('Use 8-128 characters with uppercase, lowercase, a number, and a symbol.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      this.passwordError.set('The new passwords do not match.');
+      return;
+    }
+
+    this.changingPassword.set(true);
+    this.authService.changePassword(currentPassword, newPassword).subscribe({
+      next: () => {
+        this.passwordForm = { currentPassword: '', newPassword: '', confirmPassword: '' };
+        this.changingPassword.set(false);
+        this.toastService.show('Password changed successfully.');
+      },
+      error: err => {
+        this.changingPassword.set(false);
+        this.passwordError.set(getUserFacingError(err, 'Unable to change your password.'));
       }
     });
   }

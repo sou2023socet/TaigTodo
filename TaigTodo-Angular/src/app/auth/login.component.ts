@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { NgIf } from '@angular/common';
+import { ChangeDetectorRef, Component, ViewChild } from '@angular/core';
+import { NgFor, NgIf } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
@@ -9,12 +9,16 @@ import { APP_MESSAGES } from '../core/messages/app-messages';
 import { getUserFacingError } from '../core/utils/user-facing-error';
 import { AlertMessageComponent } from '../shared/components/alert-message/alert-message.component';
 import { BrandMarkComponent } from '../shared/components/brand-mark/brand-mark.component';
+import { finalize } from 'rxjs/operators';
+import { CaptchaChallengeComponent } from './captcha-challenge.component';
+import { getCaptchaConfig, getSocialSignInUrl } from '../core/config/runtime-config';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [NgIf, ReactiveFormsModule, RouterLink, AlertMessageComponent, BrandMarkComponent],
-  templateUrl: './login.component.html'
+  imports: [NgIf, NgFor, ReactiveFormsModule, RouterLink, AlertMessageComponent, BrandMarkComponent, CaptchaChallengeComponent],
+  templateUrl: './login.component.html',
+  styleUrl: './auth.component.css'
 })
 export class LoginComponent {
   readonly messages = APP_MESSAGES;
@@ -25,12 +29,21 @@ export class LoginComponent {
   loginCodeStep = false;
   verificationRequired = false;
   challengeId: string | null = null;
+  captchaToken = '';
+  @ViewChild(CaptchaChallengeComponent) private captchaChallenge?: CaptchaChallengeComponent;
+  readonly captchaEnabled = getCaptchaConfig().enabled;
+  readonly socialProviders = [
+    { name: 'Google', mark: 'G', key: 'google' as const, url: getSocialSignInUrl('google') },
+    { name: 'GitHub', mark: 'GH', key: 'github' as const, url: getSocialSignInUrl('github') },
+    { name: 'LinkedIn', mark: 'in', key: 'linkedin' as const, url: getSocialSignInUrl('linkedin') }
+  ];
 
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private cdr: ChangeDetectorRef
   ) {
     this.loginForm = this.fb.group({
       tenantId: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(100)]],
@@ -39,6 +52,7 @@ export class LoginComponent {
       code: [''],
       trustBrowser: [false]
     });
+    this.error = this.oauthErrorMessage(this.route.snapshot.queryParamMap.get('oauthError'));
   }
 
   onSubmit(): void {
@@ -50,6 +64,9 @@ export class LoginComponent {
       }
     } else if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
+      return;
+    } else if (!this.captchaToken) {
+      this.error = 'Complete the security check before signing in.';
       return;
     }
 
@@ -64,11 +81,16 @@ export class LoginComponent {
         return;
       }
       const trustBrowser = this.loginForm.get('trustBrowser')?.value === true;
-      this.authService.verifyLoginCode(this.challengeId, code, trustBrowser).subscribe({
+      this.authService.verifyLoginCode(this.challengeId, code, trustBrowser).pipe(
+        finalize(() => {
+          this.loading = false;
+          this.cdr.markForCheck();
+        })
+      ).subscribe({
         next: () => this.finishLogin(),
         error: err => {
-          this.loading = false;
           this.error = getUserFacingError(err, APP_MESSAGES.errors.verifyLoginCode);
+          this.cdr.markForCheck();
         }
       });
       return;
@@ -78,11 +100,16 @@ export class LoginComponent {
     const authRequest: AuthRequest = {
       tenantId: formValue.tenantId,
       username: formValue.username,
-      password: formValue.password
+      password: formValue.password,
+      captchaToken: this.captchaToken || undefined
     };
-    this.authService.login(authRequest).subscribe({
-      next: user => {
+    this.authService.login(authRequest).pipe(
+      finalize(() => {
         this.loading = false;
+        this.cdr.markForCheck();
+      })
+    ).subscribe({
+      next: user => {
         if (user.requiresEmailCode && user.challengeId) {
           this.challengeId = user.challengeId;
           this.loginCodeStep = true;
@@ -98,8 +125,9 @@ export class LoginComponent {
         if (user.token) this.finishLogin();
       },
       error: err => {
-        this.loading = false;
+        this.captchaChallenge?.reset();
         this.error = getUserFacingError(err, APP_MESSAGES.errors.login);
+        this.cdr.markForCheck();
       }
     });
   }
@@ -108,13 +136,13 @@ export class LoginComponent {
     const { tenantId, username } = this.loginForm.getRawValue();
     this.loading = true;
     this.error = null;
-    this.authService.resendVerification(username, tenantId).subscribe({
+    this.authService.resendVerification(username, tenantId).pipe(
+      finalize(() => this.loading = false)
+    ).subscribe({
       next: () => {
-        this.loading = false;
         this.notice = 'If this account needs verification, a confirmation email has been sent.';
       },
       error: err => {
-        this.loading = false;
         this.error = getUserFacingError(err, APP_MESSAGES.errors.sendVerificationEmail);
       }
     });
@@ -134,5 +162,30 @@ export class LoginComponent {
       '/dashboard'
     );
     this.router.navigateByUrl(returnUrl);
+  }
+
+  private oauthErrorMessage(code: string | null): string | null {
+    switch (code) {
+      case 'not-configured':
+        return 'Social sign-in is not configured yet.';
+      case 'invalid-request':
+        return 'This social sign-in request was invalid. Please start again.';
+      case 'email-unavailable':
+        return 'The provider did not share a usable email address.';
+      case 'email-unverified':
+        return 'Verify your email address with the provider before continuing.';
+      case 'account-not-linked':
+        return 'This verified email could not be matched to an active account.';
+      case 'account-disabled':
+        return 'This account is not available for social sign-in. Contact your workspace administrator.';
+      case 'signup-expired':
+        return 'Your social registration expired. Please start again.';
+      case 'oauth-denied':
+        return 'Social sign-in was cancelled or could not be verified.';
+      case 'oauth-failed':
+        return 'Social sign-in could not be completed. Please try again.';
+      default:
+        return null;
+    }
   }
 }

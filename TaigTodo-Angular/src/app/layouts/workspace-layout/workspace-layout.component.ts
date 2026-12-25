@@ -1,4 +1,5 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgFor, NgIf } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -15,7 +16,8 @@ import { BrandMarkComponent } from '../../shared/components/brand-mark/brand-mar
   selector: 'app-workspace-layout',
   standalone: true,
   imports: [NgFor, NgIf, RouterLink, RouterLinkActive, RouterOutlet, BrandMarkComponent],
-  templateUrl: './workspace-layout.component.html'
+  templateUrl: './workspace-layout.component.html',
+  styleUrl: './workspace-layout.component.css'
 })
 export class WorkspaceLayoutComponent implements OnInit {
   currentUser = signal<AuthResponse | null>(null);
@@ -29,20 +31,29 @@ export class WorkspaceLayoutComponent implements OnInit {
     private authService: AuthService,
     private todoService: TodoService,
     private profileService: UserProfileService,
-    private router: Router
+    private router: Router,
+    private destroyRef: DestroyRef
   ) {}
 
   ngOnInit(): void {
     this.theme.set(localStorage.getItem('todo-theme') === 'dark' ? 'dark' : 'light');
     document.documentElement.dataset['theme'] = this.theme();
-    this.authService.currentUser$.subscribe(user => this.currentUser.set(user));
+    this.authService.currentUser$.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(user => this.currentUser.set(user));
     this.profileService.getProfile().subscribe({
       next: profile => this.profile.set(profile),
       error: err => this.navigationError.set(getUserFacingError(err, APP_MESSAGES.errors.loadProfile))
     });
     this.loadSections();
-    this.router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
-      .subscribe(() => this.loadSections());
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      takeUntilDestroyed(this.destroyRef)
+    )
+      .subscribe(() => {
+        this.mobileNavOpen.set(false);
+        this.loadSections();
+        queueMicrotask(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }));
+      });
   }
 
   private loadSections(): void {

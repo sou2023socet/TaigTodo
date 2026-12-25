@@ -11,12 +11,14 @@ import { APP_MESSAGES } from '../../core/messages/app-messages';
 import { getUserFacingError } from '../../core/utils/user-facing-error';
 import { AlertMessageComponent } from '../../shared/components/alert-message/alert-message.component';
 import { SearchFieldComponent } from '../../shared/components/search-field/search-field.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-projects',
   standalone: true,
-  imports: [NgFor, NgIf, FormsModule, RouterLink, IconComponent, LoadingSkeletonComponent, AlertMessageComponent, SearchFieldComponent],
-  templateUrl: './projects.component.html'
+  imports: [NgFor, NgIf, FormsModule, RouterLink, IconComponent, LoadingSkeletonComponent, AlertMessageComponent, SearchFieldComponent, EmptyStateComponent],
+  templateUrl: './projects.component.html',
+  styleUrl: './projects.component.css'
 })
 export class ProjectsComponent implements OnInit {
   projects = signal<ProjectSummary[]>([]);

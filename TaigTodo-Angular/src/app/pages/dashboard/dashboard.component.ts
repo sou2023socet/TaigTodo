@@ -1,4 +1,5 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -23,14 +24,18 @@ import { getUserFacingError } from '../../core/utils/user-facing-error';
 import { LoadingSkeletonComponent } from '../../shared/components/loading-skeleton/loading-skeleton.component';
 import { AlertMessageComponent } from '../../shared/components/alert-message/alert-message.component';
 import { SearchFieldComponent } from '../../shared/components/search-field/search-field.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, ConfirmDialogComponent, IconComponent, LoadingSkeletonComponent, AlertMessageComponent, SearchFieldComponent],
-  templateUrl: './dashboard.component.html'
+  imports: [CommonModule, FormsModule, ConfirmDialogComponent, IconComponent, LoadingSkeletonComponent, AlertMessageComponent, SearchFieldComponent, EmptyStateComponent, PaginationComponent],
+  templateUrl: './dashboard.component.html',
+  styleUrls: ['./dashboard.component.css', './dashboard.board.css']
 })
 export class DashboardComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   readonly permission = Permission;
   currentUser: any = null;
   sections: string[] = [];
@@ -91,7 +96,8 @@ export class DashboardComponent implements OnInit {
   ngOnInit(): void {
     this.theme = (localStorage.getItem('todo-theme') as 'light' | 'dark') || 'light';
     document.documentElement.dataset['theme'] = this.theme;
-    this.authService.currentUser$.subscribe(user => this.currentUser = user);
+    this.authService.currentUser$.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(user => this.currentUser = user);
     this.loadSections();
     this.workflowStatusService.list().subscribe({
       next: statuses => {
@@ -101,7 +107,7 @@ export class DashboardComponent implements OnInit {
       },
       error: err => this.showError(err, APP_MESSAGES.errors.loadTicketWorkflow)
     });
-    this.route.queryParamMap.subscribe(params => {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       this.selectedSection = params.get('section');
       const page = Number(params.get('page') || 0);
       this.currentPage = Number.isSafeInteger(page) && page >= 0 ? page : 0;

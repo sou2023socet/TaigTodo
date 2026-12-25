@@ -6,7 +6,7 @@
       <p class="page-description">{{ project()?.description || 'A focused overview of this project and its tickets.' }}</p>
     </div>
     <div class="page-header-actions">
-      <button class="button button-primary project-dashboard-create-ticket-inline"
+      <button *ngIf="canCreateTicket()" class="button button-primary project-dashboard-create-ticket-inline"
         type="button" [disabled]="loading()" (click)="openCreateTicket()">
         <app-icon name="plus"></app-icon> Create ticket
       </button>
@@ -50,8 +50,9 @@
   </ng-container>
 </main>
 
-<button *ngIf="canCreateTicket()" class="project-dashboard-create-ticket-fab"
-  type="button" aria-label="Create ticket" title="Create ticket" [disabled]="loading()" (click)="openCreateTicket()">
+<button *ngIf="canCreateTicket() && !showCreateTicketModal()" class="mobile-fab"
+  type="button" [disabled]="loading()" (click)="openCreateTicket()"
+  aria-label="Create ticket">
   <app-icon name="plus"></app-icon>
 </button>
 

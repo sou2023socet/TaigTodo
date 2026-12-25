@@ -1,4 +1,5 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -26,7 +27,8 @@ import { AlertMessageComponent } from '../../shared/components/alert-message/ale
   selector: 'app-project-dashboard',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, IconComponent, LoadingSkeletonComponent, AlertMessageComponent],
-  templateUrl: './project-dashboard.component.html'
+  templateUrl: './project-dashboard.component.html',
+  styleUrl: './project-dashboard.component.css'
 })
 export class ProjectDashboardComponent implements OnInit {
   readonly messages = APP_MESSAGES;
@@ -61,11 +63,17 @@ export class ProjectDashboardComponent implements OnInit {
     private workflowStatusService: WorkflowStatusService,
     private todoService: TodoService,
     private teamService: TeamService,
-    private toastService: ToastService
+    private toastService: ToastService,
+    private destroyRef: DestroyRef
   ) {}
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe(params => {
+    this.route.queryParamMap?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(query => {
+      if (query.get('createTicket') === '1') {
+        this.openCreateTicketFromQuery();
+      }
+    });
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       this.projectName = params.get('projectName') || '';
       this.load();
     });
@@ -74,8 +82,23 @@ export class ProjectDashboardComponent implements OnInit {
       error: err => this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadTeamMembers))
     });
     this.teamService.getSettings().subscribe({
-      next: settings => this.effectivePermissions.set(new Set(settings.permissions ?? [])),
+      next: settings => {
+        this.effectivePermissions.set(new Set(settings.permissions ?? []));
+        this.openCreateTicketFromQuery();
+      },
       error: err => this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadPermissions))
+    });
+  }
+
+  private openCreateTicketFromQuery(): void {
+    if (this.route.snapshot?.queryParamMap?.get('createTicket') !== '1') return;
+    if (this.loading() || !this.canCreateTicket()) return;
+    this.openCreateTicket();
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { createTicket: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true
     });
   }
 
@@ -176,7 +199,10 @@ export class ProjectDashboardComponent implements OnInit {
     let remaining = 3;
     const finish = (): void => {
       remaining -= 1;
-      if (remaining === 0) this.loading.set(false);
+      if (remaining === 0) {
+        this.loading.set(false);
+        this.openCreateTicketFromQuery();
+      }
     };
     this.projectsService.getSettings(this.projectName).subscribe({
       next: project => { this.project.set(project); finish(); },

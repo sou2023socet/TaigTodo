@@ -1,4 +1,5 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgFor, NgIf, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink, Router } from '@angular/router';
@@ -11,12 +12,15 @@ import { LoadingSkeletonComponent } from '../../shared/components/loading-skelet
 import { APP_MESSAGES } from '../../core/messages/app-messages';
 import { getUserFacingError } from '../../core/utils/user-facing-error';
 import { AlertMessageComponent } from '../../shared/components/alert-message/alert-message.component';
+import { catchError, switchMap, tap } from 'rxjs/operators';
+import { EMPTY } from 'rxjs';
 
 @Component({
   selector: 'app-project-settings',
   standalone: true,
   imports: [NgFor, NgIf, TitleCasePipe, FormsModule, RouterLink, ConfirmDialogComponent, IconComponent, LoadingSkeletonComponent, AlertMessageComponent],
-  templateUrl: './project-settings.component.html'
+  templateUrl: './project-settings.component.html',
+  styleUrl: './project-settings.component.css'
 })
 export class ProjectSettingsComponent implements OnInit {
   readonly messages = APP_MESSAGES;
@@ -34,30 +38,35 @@ export class ProjectSettingsComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private projectsService: ProjectsService,
-    private toastService: ToastService
+    private toastService: ToastService,
+    private destroyRef: DestroyRef
   ) {}
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe(params => {
-      this.projectName = params.get('projectName') || '';
-      this.loadSettings();
-    });
-  }
-
-  loadSettings(): void {
-    this.loading.set(true);
-    this.projectsService.getSettings(this.projectName).subscribe({
-      next: settings => {
-        this.settings.set(settings);
-        this.form = { name: settings.name, description: settings.description, icon: settings.icon };
-        this.loading.set(false);
-        this.error.set(null);
-      },
-      error: err => {
-        this.loading.set(false);
-        this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadProjectSettings));
-      }
-    });
+    this.route.paramMap.pipe(
+      takeUntilDestroyed(this.destroyRef),
+      tap(params => {
+        this.projectName = params.get('projectName') || '';
+        this.loading.set(true);
+      }),
+      switchMap(params => {
+        const projectName = params.get('projectName') || '';
+        if (!projectName) return EMPTY;
+        return this.projectsService.getSettings(projectName).pipe(
+          tap(settings => {
+            this.settings.set(settings);
+            this.form = { name: settings.name, description: settings.description, icon: settings.icon };
+            this.loading.set(false);
+            this.error.set(null);
+          }),
+          catchError(err => {
+            this.loading.set(false);
+            this.error.set(getUserFacingError(err, APP_MESSAGES.errors.loadProjectSettings));
+            return EMPTY;
+          })
+        );
+      })
+    ).subscribe();
   }
 
   save(): void {

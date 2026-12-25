@@ -7,6 +7,8 @@ export const routes: Routes = [
   { path: 'register', loadComponent: () => import('./auth/register.component').then(module => module.RegisterComponent) },
   { path: 'verify-email', loadComponent: () => import('./auth/verify-email.component').then(module => module.VerifyEmailComponent) },
   { path: 'forgot-password', loadComponent: () => import('./auth/password-reset.component').then(module => module.PasswordResetComponent) },
+  { path: 'forgot-account', loadComponent: () => import('./auth/forgot-account.component').then(module => module.ForgotAccountComponent) },
+  { path: 'oauth/callback', loadComponent: () => import('./auth/oauth-callback.component').then(module => module.OAuthCallbackComponent) },
   { path: 'reset-password', loadComponent: () => import('./auth/password-reset.component').then(module => module.PasswordResetComponent) },
   {
     path: '',

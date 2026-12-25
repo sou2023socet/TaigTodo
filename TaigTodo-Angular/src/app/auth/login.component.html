@@ -40,6 +40,8 @@
         <span>Trust this browser for 2 days and skip the email code next time. Use this only on a private device.</span>
       </label>
 
+      <app-captcha-challenge *ngIf="!loginCodeStep" (tokenChange)="captchaToken = $event"></app-captcha-challenge>
+
       <app-alert-message [message]="notice" kind="success"></app-alert-message>
       <app-alert-message [message]="error" kind="error"></app-alert-message>
       <button *ngIf="!verificationRequired" class="button button-primary button-wide" type="submit" [disabled]="loading">
@@ -52,7 +54,31 @@
       <button *ngIf="loginCodeStep" class="button button-quiet button-wide" type="button" (click)="backToSignIn()">Back to sign in</button>
     </form>
 
-    <p *ngIf="!loginCodeStep && !verificationRequired" class="auth-footer"><a routerLink="/forgot-password" queryParamsHandling="preserve">Forgot your password?</a></p>
+    <div *ngIf="!loginCodeStep" class="auth-social">
+      <div class="auth-divider"><span>Or continue with</span></div>
+      <ng-container *ngFor="let provider of socialProviders">
+        <a *ngIf="provider.url"
+           class="button auth-provider-button"
+           [href]="provider.url">
+          <span class="auth-provider-mark" [class.auth-provider-google]="provider.key === 'google'" [class.auth-provider-github]="provider.key === 'github'" [class.auth-provider-linkedin]="provider.key === 'linkedin'" aria-hidden="true">{{ provider.mark }}</span>
+          <span>Continue with {{ provider.name }}</span>
+        </a>
+        <button *ngIf="!provider.url"
+          type="button"
+          class="button auth-provider-button"
+          disabled>
+          <span class="auth-provider-mark" aria-hidden="true">{{ provider.mark }}</span>
+          <span>{{ provider.name }} sign-in not configured</span>
+        </button>
+      </ng-container>
+    </div>
+
+    <p *ngIf="!loginCodeStep && !verificationRequired" class="auth-footer">
+      <a routerLink="/forgot-password" queryParamsHandling="preserve">Forgot password?</a>
+      <span aria-hidden="true"> · </span>
+      <a routerLink="/forgot-account" queryParamsHandling="preserve">Forgot account?</a>
+    </p>
     <p class="auth-footer">New here? <a routerLink="/register" queryParamsHandling="preserve">Create an account</a></p>
+    <p class="auth-trust-note"><span aria-hidden="true">✓</span> Protected with verified email and secure sign-in checks.</p>
   </section>
 </main>

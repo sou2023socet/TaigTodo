@@ -35,6 +35,39 @@
       <div class="settings-actions"><button class="button button-primary" type="submit" [disabled]="saving() || !form.name.trim() || !form.emailAddress.trim()">Save profile</button></div>
     </form>
   </section>
+
+  <section *ngIf="!loading() && profile()" class="settings-card profile-security-card">
+    <div class="security-card-heading">
+      <div>
+        <p class="eyebrow">Account security</p>
+        <h2>Change password</h2>
+        <p class="page-description">Choose a strong password you have not used before.</p>
+      </div>
+      <span class="security-shield" aria-hidden="true">✓</span>
+    </div>
+    <form class="password-change-form" (ngSubmit)="changePassword()">
+      <label class="field">
+        <span>Current password</span>
+        <input [(ngModel)]="passwordForm.currentPassword" name="currentPassword" type="password" maxlength="128" autocomplete="current-password" required>
+      </label>
+      <label class="field">
+        <span>New password</span>
+        <input [(ngModel)]="passwordForm.newPassword" name="newPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+      </label>
+      <label class="field">
+        <span>Confirm new password</span>
+        <input [(ngModel)]="passwordForm.confirmPassword" name="confirmPassword" type="password" maxlength="128" autocomplete="new-password" required>
+      </label>
+      <p class="password-guidance">At least 8 characters, with uppercase, lowercase, a number, and a symbol.</p>
+      <app-alert-message [message]="passwordError()" kind="error"></app-alert-message>
+      <div class="settings-actions">
+        <button class="button button-primary" type="submit" [disabled]="changingPassword()">
+          <span *ngIf="changingPassword()" class="spinner"></span>
+          {{ changingPassword() ? 'Updating…' : 'Update password' }}
+        </button>
+      </div>
+    </form>
+  </section>
 </main>
 
 <app-confirm-dialog *ngIf="confirmation()"

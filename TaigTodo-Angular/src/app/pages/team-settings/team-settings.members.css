@@ -1,0 +1,37 @@
+.team-panel-description{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+.team-member-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+.team-member-count{color:var(--muted);font-size:11px;white-space:nowrap}
+.team-settings-page .team-settings-list{display:grid;gap:8px;border:0}
+.team-settings-page .team-settings-row{position:relative;display:grid;width:100%;min-width:0;min-height:70px;grid-template-columns:minmax(0,1fr) 36px;align-items:center;gap:8px;padding:6px 9px 6px 11px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;transition:border-color .15s,background .15s,box-shadow .15s}
+.team-settings-page .team-settings-row.menu-open{z-index:4}
+.team-settings-page .team-settings-row:hover,.team-settings-page .team-settings-row.selected{border-color:color-mix(in srgb,var(--brand) 52%,var(--line));background:color-mix(in srgb,var(--brand) 4%,var(--surface));box-shadow:0 3px 12px rgba(34,45,74,.05)}
+.team-settings-page .member-select-button{display:grid;width:100%;min-width:0;min-height:52px;grid-template-columns:42px minmax(0,1fr) auto auto;align-items:center;gap:13px;padding:4px;color:inherit;text-align:left;background:transparent;border:0;border-radius:8px}
+.team-settings-page .member-select-button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.team-settings-page .member-select-button .avatar{width:40px;height:40px;font-size:14px}
+.team-settings-page .team-settings-identity strong{font-size:13px}.team-settings-page .team-settings-identity span{font-size:11px}
+.team-settings-page .member-badges{display:flex;align-items:center;justify-content:flex-end;gap:7px}
+.team-settings-page .member-action-menu{position:relative;z-index:5;justify-self:end}
+.team-settings-page .member-action-menu-trigger{display:grid;width:36px;height:36px;place-items:center;padding:0;border:1px solid transparent;border-radius:9px}
+.team-settings-page .member-action-menu-trigger:hover,.team-settings-page .member-action-menu-trigger:focus-visible{color:var(--brand-dark);background:color-mix(in srgb,var(--brand) 10%,var(--surface));border-color:color-mix(in srgb,var(--brand) 22%,var(--line))}
+.team-settings-page .member-action-menu-popover{position:absolute;z-index:20;top:calc(100% + 4px);right:0;display:grid;min-width:156px;gap:2px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 22px rgba(20,29,55,.16)}
+.team-settings-page .member-action-menu-popover button{min-height:36px;padding:0 10px;color:var(--ink);text-align:left;background:transparent;border:0;border-radius:6px;font-size:11px;font-weight:650}
+.team-settings-page .member-action-menu-popover button.danger-text{color:var(--danger)}
+.account-status-badge{display:inline-flex;min-height:28px;align-items:center;gap:7px;padding:0 9px;color:var(--color-account-success);background:var(--color-success-soft);border-radius:999px;font-size:10px;font-weight:750;white-space:nowrap}
+.account-status-badge.disabled{color:var(--color-account-warning);background:var(--color-account-warning-background)}
+.team-status-dot{width:7px;height:7px;background:var(--color-status-green);border-radius:50%}
+.account-status-badge.disabled .team-status-dot{background:var(--color-status-amber)}
+.team-member-empty{margin:0;padding:24px 12px;color:var(--muted);text-align:center;font-size:12px}
+.member-detail-panel{margin-top:20px;padding:clamp(14px,2vw,20px);background:color-mix(in srgb,var(--canvas) 70%,var(--surface));border:1px solid var(--line);border-radius:13px}
+.member-detail-panel .settings-card-heading{padding-bottom:14px;border-bottom:1px solid var(--line)}
+.member-detail-panel h3{margin:0;font-size:17px}
+.permission-summary{display:grid;gap:8px;margin-bottom:16px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.permission-summary p{margin:0;color:var(--muted);font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.team-settings-page .permission-editor{display:grid;gap:14px;min-width:0;padding:14px;border:1px solid var(--line);border-radius:11px}
+.team-settings-page .permission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:7px}
+.team-settings-page .member-permission-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.team-settings-page .permission-override-row,.team-settings-page .permission-check{display:flex;min-width:0;min-height:42px;align-items:center;gap:10px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;font-size:11px}
+.team-settings-page .settings-actions{flex-wrap:wrap}
+.project-access-editor{min-width:0;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:11px}
+:host-context([data-theme='dark']) .team-settings-page .team-settings-row,:host-context([data-theme='dark']) .team-settings-page .permission-override-row,:host-context([data-theme='dark']) .team-settings-page .permission-check{background:var(--surface);border-color:var(--line)}
+:host-context([data-theme='dark']) .team-settings-page .member-action-menu-popover{background:var(--surface);border-color:var(--line)}
+@media(max-width:540px){.team-member-toolbar{align-items:stretch;flex-direction:column}.team-settings-page .team-settings-row{grid-template-columns:minmax(0,1fr) 34px;gap:6px;padding:6px 7px}.team-settings-page .member-select-button{grid-template-columns:38px minmax(0,1fr) auto;gap:9px;padding:2px}.member-detail-panel .settings-card-heading{flex-wrap:nowrap}.team-settings-page .settings-actions>.button{min-height:44px}.team-settings-page .member-badges{grid-column:2;justify-content:flex-start;flex-wrap:wrap;gap:5px}}

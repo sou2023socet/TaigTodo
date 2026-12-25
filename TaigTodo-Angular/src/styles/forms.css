@@ -1,0 +1,35 @@
+.field {
+  display: grid;
+  gap: 7px;
+  color: var(--color-text-label);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.field input,
+.field textarea,
+.field select {
+  width: 100%;
+  padding: 12px 13px;
+  color: var(--ink);
+  background: var(--color-input-surface);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-md);
+  outline: none;
+  transition: border-color var(--duration-normal), box-shadow var(--duration-normal);
+}
+
+.field textarea { resize: vertical; }
+
+.field input:focus,
+.field textarea:focus,
+.field select:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px rgba(86, 103, 232, .12);
+}
+
+.form-hint {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+}

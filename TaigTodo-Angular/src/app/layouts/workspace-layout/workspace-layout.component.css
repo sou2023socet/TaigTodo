@@ -1,0 +1,68 @@
+.app-shell{display:flex;width:100%;min-width:0;min-height:100vh}
+.app-header{position:sticky;z-index:40;top:0;display:flex;min-height:58px;align-items:center;gap:16px;padding:10px clamp(16px,3vw,34px);background:var(--surface);border-bottom:1px solid var(--line)}
+.app-header-brand{display:flex;align-items:center;gap:9px;color:var(--ink)}
+.app-header-brand strong{font-size:15px;letter-spacing:-.02em}
+.project-shortcut{display:flex;align-items:center;gap:8px;padding:8px 11px;color:var(--ink);background:color-mix(in srgb,var(--brand) 7%,var(--surface));border:1px solid var(--line);border-radius:9px;font-size:12px}
+.project-shortcut svg{width:15px;height:15px;color:var(--brand-dark)}
+.app-header-actions{display:flex;align-items:center;gap:12px;margin-left:auto}
+.theme-toggle{width:40px;height:40px;font-size:19px;background:var(--surface);border:1px solid var(--line)}
+.header-user{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:12px}
+.header-logout{display:inline-flex;align-items:center;gap:7px;min-height:36px;background:transparent;border:1px solid var(--line);border-radius:9px}
+.mobile-nav-toggle{display:none}
+.mobile-nav-backdrop{display:none}
+.sidebar{display:flex;width:260px;min-width:260px;flex:0 0 260px;flex-direction:column;padding:28px 16px 18px;background:var(--ink);color:var(--surface);border-right:1px solid var(--line)}
+.workspace-card{display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:25px;background:color-mix(in srgb,var(--ink) 88%,var(--surface));border:1px solid var(--line);border-radius:12px}
+.workspace-card>div{min-width:0}.workspace-card strong,.workspace-card span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workspace-card strong{font-size:12px}.workspace-card span{font-size:10px}
+.side-nav{display:flex;flex:1;flex-direction:column;gap:2px;min-height:0}
+.nav-label{margin:18px 8px 7px;color:color-mix(in srgb,var(--surface) 62%,var(--ink));font-size:11px;font-weight:800;text-transform:uppercase}
+.nav-item{display:flex;width:100%;min-height:38px;align-items:center;gap:10px;padding:9px 10px;color:color-mix(in srgb,var(--surface) 82%,var(--ink));border-radius:8px;text-decoration:none}
+.nav-item:hover,.nav-item.active{color:var(--surface);background:var(--brand)}
+.nav-icon{display:grid;width:19px;flex:0 0 19px;place-items:center;font-size:15px}
+.nav-text{display:block;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-error{margin:8px;color:var(--danger);font-size:11px;line-height:1.4}
+:host-context([data-theme='dark']) .sidebar{background:var(--surface);color:var(--ink);border-right:1px solid var(--line)}
+:host-context([data-theme='dark']) .workspace-card{background:var(--color-dark-surface);border-color:var(--line)}
+:host-context([data-theme='dark']) .nav-item{color:var(--muted)}
+@media(max-width:800px){
+.app-shell{display:block;width:100%;max-width:100vw;min-width:0;overflow-x:clip}
+.app-header{width:100%;max-width:100vw;height:54px;gap:12px;padding-inline:12px}
+.app-shell > router-outlet{display:none}
+.app-shell > :not(.app-header):not(.sidebar):not(.mobile-nav-backdrop){width:100%;max-width:100vw;min-width:0}
+.app-header-actions{gap:7px}
+.header-user{display:none}
+.mobile-nav-toggle{display:inline-flex;min-height:36px;align-items:center;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.mobile-nav-backdrop{position:fixed;z-index:49;inset:54px 0 0;display:block;background:rgba(26,34,55,.46);border:0}
+.sidebar{position:fixed;z-index:50;top:54px;bottom:0;left:0;width:min(280px,85vw);transform:translateX(-100%);visibility:hidden;transition:transform .2s ease,visibility .2s}
+.sidebar.nav-open{transform:translateX(0);visibility:visible}
+.workspace-card{width:100%;margin:0 0 16px}
+}
+@media(max-width:540px){.app-header{gap:6px;padding-inline:9px}.app-header-brand strong{font-size:13px}.app-header-actions{gap:6px}.theme-toggle{width:34px;height:34px}.project-shortcut{width:34px;justify-content:center;overflow:hidden;font-size:0}.header-logout>span:last-child{display:none}}
+
+@media (min-width:801px) {
+  .app-shell {
+    display: grid;
+    grid-template-areas: "header header" "sidebar content";
+    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-rows: 58px minmax(0, 1fr);
+  }
+  .app-header {
+    grid-area: header;
+    width: 100%;
+  }
+  .sidebar {
+    position: sticky;
+    top: 58px;
+    grid-area: sidebar;
+    width: 220px;
+    min-width: 220px;
+    height: calc(100vh - 58px);
+  }
+  .app-shell > router-outlet {
+    display: none;
+  }
+  .app-shell > :not(.app-header):not(.sidebar):not(.mobile-nav-backdrop) {
+    grid-area: content;
+    min-width: 0;
+  }
+}

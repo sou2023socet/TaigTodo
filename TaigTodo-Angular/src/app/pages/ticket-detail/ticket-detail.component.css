@@ -1,0 +1,19 @@
+.ticket-detail-shell{min-height:100vh;padding:24px clamp(18px,5vw,72px) 60px;background:var(--canvas)}
+.detail-topbar{display:flex;max-width:1080px;align-items:center;justify-content:space-between;margin:0 auto 34px}
+.detail-brand{display:flex;align-items:center;gap:9px}
+.detail-layout{max-width:1080px;margin:0 auto}
+.detail-card{padding:clamp(20px,4vw,40px);background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 35px rgba(34,45,74,.05)}
+.detail-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+.detail-heading h1{margin:12px 0 8px}.detail-heading p{color:var(--muted)}
+.detail-meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:22px 0;margin:26px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.detail-meta-grid span,.detail-meta-grid strong{display:block}.detail-meta-grid span{margin-bottom:7px;color:var(--muted);font-size:11px;text-transform:uppercase}.detail-meta-grid strong{font-size:14px}
+.ticket-status-form{display:flex;max-width:520px;align-items:end;gap:12px;margin:0 0 28px}.ticket-status-form .field{flex:1}.ticket-status-form .button{flex:0 0 auto}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.section-title h2{margin:0}.section-title>span{color:var(--muted);font-size:13px}
+.comment-empty{padding:20px;color:var(--muted);text-align:center;background:var(--canvas);border-radius:10px}
+.comment-row{display:flex;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}.comment-row>div{min-width:0;flex:1}.comment-row strong{margin-right:10px;font-size:13px}.comment-row time{color:var(--muted);font-size:11px}.comment-row p{margin:7px 0 0;line-height:1.5;white-space:pre-wrap}
+.comment-form{display:grid;gap:10px;margin-top:22px}.comment-form textarea{width:100%;padding:12px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;resize:vertical}.comment-form .button{justify-self:end}
+.comment-form textarea{position:relative;z-index:1}
+.comment-form .button{position:relative;z-index:2}
+:host-context([data-theme='dark']) .comment-form textarea{color:var(--ink);background:var(--color-input-surface);border-color:var(--color-input-border)}
+@media(max-width:700px){.detail-topbar{margin-bottom:22px}.detail-heading{flex-direction:column}.detail-meta-grid{grid-template-columns:repeat(2,1fr)}.ticket-status-form{align-items:stretch;flex-direction:column}.ticket-status-form .button{width:100%}.comment-form .button{width:100%}}
+@media(max-width:540px){.ticket-detail-shell{padding:16px 14px 32px}.detail-brand{flex:0 0 auto}.detail-brand strong{font-size:14px}.detail-card{padding:18px 15px}.detail-meta-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}.detail-meta-grid strong{overflow-wrap:anywhere;font-size:13px}.section-title{gap:10px}.comment-row{gap:9px}.comment-row time{display:block;margin-top:4px}.comment-form .button{width:100%}}

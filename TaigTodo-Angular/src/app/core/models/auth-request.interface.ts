@@ -4,4 +4,5 @@ export interface AuthRequest {
   tenantId: string;
   emailAddress?: string;
   name?: string;
+  captchaToken?: string;
 }

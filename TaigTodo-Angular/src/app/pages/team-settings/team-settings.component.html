@@ -115,9 +115,11 @@
             <strong>{{ member.name || member.username }}</strong>
             <span>{{ member.username }}<ng-container *ngIf="member.emailAddress"> · {{ member.emailAddress }}</ng-container></span>
           </span>
-          <span class="role-badge">{{ member.role }}</span>
-          <span class="account-status-badge" [class.disabled]="member.accountStatus === 'DISABLED'">
-            <span class="team-status-dot" aria-hidden="true"></span>{{ member.accountStatus || 'ACTIVE' }}
+          <span class="member-badges">
+            <span class="role-badge">{{ member.role }}</span>
+            <span class="account-status-badge" [class.disabled]="member.accountStatus === 'DISABLED'">
+              <span class="team-status-dot" aria-hidden="true"></span>{{ member.accountStatus || 'ACTIVE' }}
+            </span>
           </span>
         </button>
         <div class="member-action-menu team-action-menu">
@@ -326,19 +328,19 @@
     </div>
   </section>
 
-  <button *ngIf="activeSection() === 'members' && settings()?.canManageMembers"
+  <button *ngIf="activeSection() === 'members' && settings()?.canManageMembers && !showInvite"
     class="team-settings-mobile-add" type="button" [attr.aria-controls]="showInvite ? 'invite-form' : null"
     [attr.aria-expanded]="showInvite" (click)="toggleInviteForm()">
     <app-icon [name]="showInvite ? 'close' : 'plus'"></app-icon>
     <span>{{ showInvite ? 'Cancel invite' : 'Add member' }}</span>
   </button>
-  <button *ngIf="activeSection() === 'roles' && settings()?.canManageRoles"
+  <button *ngIf="activeSection() === 'roles' && settings()?.canManageRoles && !showRoleForm"
     class="team-settings-mobile-add" type="button" [attr.aria-controls]="showRoleForm ? 'role-form' : null"
     [attr.aria-expanded]="showRoleForm" (click)="toggleRoleForm()">
     <app-icon [name]="showRoleForm ? 'close' : 'plus'"></app-icon>
     <span>{{ showRoleForm ? 'Cancel' : 'Add role' }}</span>
   </button>
-  <button *ngIf="activeSection() === 'workflow' && settings()?.canManageStatuses"
+  <button *ngIf="activeSection() === 'workflow' && settings()?.canManageStatuses && !showStatusForm"
     class="team-settings-mobile-add" type="button" [attr.aria-controls]="showStatusForm ? 'status-form' : null"
     [attr.aria-expanded]="showStatusForm" (click)="toggleStatusForm()">
     <app-icon [name]="showStatusForm ? 'close' : 'plus'"></app-icon>

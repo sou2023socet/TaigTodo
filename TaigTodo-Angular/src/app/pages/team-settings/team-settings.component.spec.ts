@@ -214,8 +214,7 @@ describe('TeamSettingsComponent project access', () => {
     mobileAdd?.click();
     fixture.detectChanges();
     expect(fixtureComponent.showInvite).toBe(true);
-    expect(mobileAdd?.getAttribute('aria-expanded')).toBe('true');
-    expect(mobileAdd?.getAttribute('aria-controls')).toBe('invite-form');
+    expect(root.querySelector('.team-settings-mobile-add')).toBeNull();
 
     fixtureComponent.activeSection.set('roles');
     fixture.detectChanges();
@@ -225,7 +224,7 @@ describe('TeamSettingsComponent project access', () => {
     mobileAdd?.click();
     fixture.detectChanges();
     expect(fixtureComponent.showRoleForm).toBe(true);
-    expect(mobileAdd?.getAttribute('aria-controls')).toBe('role-form');
+    expect(root.querySelector('.team-settings-mobile-add')).toBeNull();
 
     fixtureComponent.activeSection.set('workflow');
     fixture.detectChanges();
@@ -235,7 +234,7 @@ describe('TeamSettingsComponent project access', () => {
     mobileAdd?.click();
     fixture.detectChanges();
     expect(fixtureComponent.showStatusForm).toBe(true);
-    expect(mobileAdd?.getAttribute('aria-controls')).toBe('status-form');
+    expect(root.querySelector('.team-settings-mobile-add')).toBeNull();
   });
 
   it('does not offer disable or remove for owners or the current member', () => {

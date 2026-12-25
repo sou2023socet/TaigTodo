@@ -40,7 +40,7 @@ describe('DashboardComponent ticket creation', () => {
 
     const nativeElement = fixture.nativeElement as HTMLElement;
     let buttons = nativeElement.querySelectorAll<HTMLButtonElement>(
-      '.project-dashboard-create-ticket-inline, .project-dashboard-create-ticket-fab'
+      '.project-dashboard-create-ticket-inline, .mobile-fab'
     );
     expect(buttons.length).toBe(2);
     expect(Array.from(buttons).every(button => button.disabled)).toBe(true);
@@ -54,7 +54,7 @@ describe('DashboardComponent ticket creation', () => {
     fixture.detectChanges();
 
     buttons = nativeElement.querySelectorAll<HTMLButtonElement>(
-      '.project-dashboard-create-ticket-inline, .project-dashboard-create-ticket-fab'
+      '.project-dashboard-create-ticket-inline, .mobile-fab'
     );
     expect(buttons.length).toBe(2);
     expect(Array.from(buttons).every(button => !button.disabled)).toBe(true);
@@ -68,6 +68,6 @@ describe('DashboardComponent ticket creation', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.project-dashboard-create-ticket-inline')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.project-dashboard-create-ticket-fab')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.mobile-fab')).toBeNull();
   });
 });

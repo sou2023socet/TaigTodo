@@ -1,0 +1,80 @@
+.backlog-page-header { margin-bottom: 20px; }
+
+.backlog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(34, 45, 74, .035);
+}
+.backlog-filters app-search-field { flex: 1 1 220px; min-width: 0; }
+.backlog-filters select {
+  flex: 0 1 170px;
+  min-height: 42px;
+  padding: 0 11px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.backlog-drag-hint { margin: -6px 0 12px; color: var(--muted); font-size: 11px; }
+
+.backlog-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  align-items: start;
+  gap: 11px;
+}
+.backlog-column {
+  min-width: 0;
+  min-height: 148px;
+  padding: 13px;
+  background: color-mix(in srgb, var(--line) 32%, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.backlog-column.drop-target { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 10%, var(--surface)); }
+.backlog-column-heading { display: flex; align-items: center; gap: 7px; padding: 3px 2px 10px; }
+.backlog-column-heading h2 { margin: 0; color: var(--muted); font-size: 10px; letter-spacing: .04em; text-transform: uppercase; }
+
+.backlog-ticket {
+  min-width: 0;
+  margin-bottom: 8px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 3px 10px rgba(34, 45, 74, .035);
+}
+.backlog-ticket[draggable="true"] { cursor: grab; }
+.backlog-ticket.ticket-dragging { opacity: .45; cursor: grabbing; }
+.backlog-ticket.ticket-updating { opacity: .65; }
+.backlog-ticket-meta,
+.backlog-ticket-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--muted); font-size: 10px; }
+.backlog-ticket > a { display: block; margin: 9px 0; color: var(--ink); font-size: 12px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; text-decoration: none; }
+.backlog-ticket > a:hover { color: var(--brand-dark); }
+.backlog-ticket-footer { border-top: 1px solid var(--line); padding-top: 8px; }
+.backlog-ticket-footer span { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+:host-context([data-theme='dark']) .backlog-filters,
+:host-context([data-theme='dark']) .backlog-ticket { background: var(--surface); border-color: var(--line); }
+:host-context([data-theme='dark']) .backlog-column { background: color-mix(in srgb, var(--line) 70%, var(--surface)); }
+:host-context([data-theme='dark']) .backlog-filters select { color: var(--ink); background: var(--surface); border-color: var(--line); }
+
+@media (max-width: 800px) {
+  .backlog-board { grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); }
+}
+
+@media (max-width: 540px) {
+  .backlog-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 11px; }
+  .backlog-filters app-search-field { grid-column: 1 / -1; }
+  .backlog-filters select { grid-column: 1 / -1; width: 100%; }
+  .backlog-filters .button { justify-content: center; }
+  .backlog-board { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .backlog-column { min-height: 0; }
+}

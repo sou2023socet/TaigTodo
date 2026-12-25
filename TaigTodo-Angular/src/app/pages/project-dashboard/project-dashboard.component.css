@@ -1,0 +1,100 @@
+.project-dashboard-header { margin-bottom: 24px; align-items: center; }
+.page-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.project-dashboard-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  margin-bottom: 18px;
+}
+.project-metric-card {
+  display: grid;
+  min-height: 108px;
+  align-content: center;
+  gap: 9px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(34, 45, 74, .04);
+}
+.project-metric-card span { color: var(--muted); font-size: 12px; font-weight: 650; }
+.project-metric-card strong { color: var(--ink); font-size: clamp(24px, 3vw, 32px); letter-spacing: -.04em; }
+
+.project-dashboard-panel {
+  padding: 21px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  box-shadow: 0 6px 20px rgba(34, 45, 74, .04);
+}
+.project-dashboard-panel .settings-card-heading { margin-bottom: 16px; }
+.project-dashboard-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.project-status-card {
+  min-width: 0;
+  min-height: 172px;
+  padding: 13px;
+  background: color-mix(in srgb, var(--canvas) 70%, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.project-status-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.project-status-heading h3 { min-width: 0; margin: 0; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; text-transform: uppercase; }
+.project-status-heading .column-count { margin-left: auto; }
+.project-dashboard-ticket {
+  display: grid;
+  position: relative;
+  z-index: 2;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 11px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  text-decoration: none;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.project-dashboard-ticket:hover { border-color: color-mix(in srgb, var(--brand) 55%, var(--line)); box-shadow: 0 5px 14px rgba(34, 45, 74, .07); transform: translateY(-1px); }
+.project-dashboard-ticket strong { font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.project-dashboard-ticket small { color: var(--muted); font-size: 10px; }
+.project-dashboard-ticket .badge { width: fit-content; }
+.project-dashboard-panel .column-empty { padding: 22px 8px; }
+
+:host-context([data-theme='dark']) .project-metric-card,
+:host-context([data-theme='dark']) .project-dashboard-panel,
+:host-context([data-theme='dark']) .project-dashboard-ticket { background: var(--surface); border-color: var(--line); }
+:host-context([data-theme='dark']) .project-status-card { background: color-mix(in srgb, var(--line) 45%, var(--surface)); }
+
+@media (max-width: 800px) {
+  .project-dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 540px) {
+  .project-dashboard-header { align-items: stretch; }
+  .project-dashboard-create-ticket-inline { display: inline-flex; width: 100%; justify-content: center; }
+  .project-dashboard-header .page-header-actions { width: 100%; }
+  .project-dashboard-metrics { gap: 8px; }
+  .project-metric-card { min-height: 88px; gap: 5px; padding: 13px; }
+  .project-metric-card span { font-size: 10px; }
+  .project-metric-card strong { font-size: 25px; }
+  .project-dashboard-panel { padding: 14px; }
+  .project-dashboard-status-grid { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .project-status-card { min-height: 0; }
+}
+
+@media (max-width: 1024px) {
+  .project-dashboard-create-ticket-inline { display:none }
+}
+
+@media (max-width:540px){
+  .project-dashboard-status-grid{width:100%;max-width:100%}
+  .project-status-card{width:100%;max-width:100%;min-width:0}
+  .project-dashboard-ticket{width:100%;max-width:100%;min-width:0}
+  .project-dashboard-metrics{width:100%;max-width:100%}
+  .project-dashboard-header{width:100%;max-width:100%}
+}
