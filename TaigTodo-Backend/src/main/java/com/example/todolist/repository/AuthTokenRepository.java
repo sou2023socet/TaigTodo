@@ -9,4 +9,6 @@ public interface AuthTokenRepository extends StoreRepository<AuthToken> {
     void deleteByUsernameAndTenantIdAndType(String username, String tenantId, AuthTokenType type);
     Optional<AuthToken> findFirstByUsernameAndTenantIdAndTypeOrderByCreatedAtDesc(
             String username, String tenantId, AuthTokenType type);
+    Optional<AuthToken> findFirstByEmailAddressAndTypeOrderByCreatedAtDesc(
+            String emailAddress, AuthTokenType type);
 }

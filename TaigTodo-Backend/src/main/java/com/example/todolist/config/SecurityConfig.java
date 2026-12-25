@@ -56,6 +56,18 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource(CorsProperties corsProperties) {
         CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(allowedOrigins(corsProperties));
+        configuration.setAllowedMethods(corsProperties.getAllowedMethods());
+        configuration.setAllowedHeaders(corsProperties.getAllowedHeaders());
+        configuration.setExposedHeaders(corsProperties.getExposedHeaders());
+        configuration.setAllowCredentials(corsProperties.isAllowCredentials());
+        configuration.setMaxAge(corsProperties.getMaxAgeSeconds());
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
+
+    static List<String> allowedOrigins(CorsProperties corsProperties) {
         Stream<String> configuredOrigins = corsProperties.getAllowedOrigins().stream();
         Stream<String> localOrigins = corsProperties.isLocalAllowed()
                 ? corsProperties.getLocalOrigins().stream()
@@ -70,18 +82,10 @@ public class SecurityConfig {
             throw new IllegalStateException(
                     "No CORS origins configured. Set app.cors.allowed-origins or enable configured local origins.");
         }
-        configuration.setAllowedOrigins(allowedOrigins);
-        configuration.setAllowedMethods(corsProperties.getAllowedMethods());
-        configuration.setAllowedHeaders(corsProperties.getAllowedHeaders());
-        configuration.setExposedHeaders(corsProperties.getExposedHeaders());
-        configuration.setAllowCredentials(corsProperties.isAllowCredentials());
-        configuration.setMaxAge(corsProperties.getMaxAgeSeconds());
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
-        return source;
+        return allowedOrigins;
     }
 
-    private static String normalizeOrigin(String value) {
+    static String normalizeOrigin(String value) {
         URI uri;
         try {
             uri = URI.create(value.trim());
@@ -91,6 +95,7 @@ public class SecurityConfig {
         String scheme = uri.getScheme();
         String host = uri.getHost();
         if (scheme == null || host == null || uri.getRawUserInfo() != null
+                || uri.getRawPath() != null && !uri.getRawPath().isEmpty()
                 || uri.getRawQuery() != null || uri.getRawFragment() != null
                 || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))) {
             throw new IllegalArgumentException("CORS origins must be HTTP or HTTPS URLs without credentials or query values");

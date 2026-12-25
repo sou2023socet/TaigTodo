@@ -4,10 +4,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.MailPreparationException;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.scheduling.annotation.Async;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
+import java.nio.charset.StandardCharsets;
 
 @Service
 public class EmailDeliveryService {
@@ -24,18 +29,35 @@ public class EmailDeliveryService {
         this.fromAddress = fromAddress;
     }
 
-    @Async("authenticationMailExecutor")
     public void send(String recipient, String subject, String body) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(fromAddress);
-        message.setTo(recipient);
-        message.setSubject(subject);
-        message.setText(body);
+        deliver(recipient, subject, body, null);
+    }
+
+    public void sendHtml(String recipient, String subject, String plainText, String htmlBody) {
+        deliver(recipient, subject, plainText, htmlBody);
+    }
+
+    private void deliver(String recipient, String subject, String plainText, String htmlBody) {
+        MimeMessage message = mailSender.createMimeMessage();
+        try {
+            MimeMessageHelper helper = new MimeMessageHelper(
+                    message, htmlBody != null, StandardCharsets.UTF_8.name());
+            helper.setFrom(fromAddress);
+            helper.setTo(recipient);
+            helper.setSubject(subject);
+            if (htmlBody == null) {
+                helper.setText(plainText);
+            } else {
+                helper.setText(plainText, htmlBody);
+            }
+        } catch (MessagingException ex) {
+            throw new MailPreparationException("Unable to prepare authentication email", ex);
+        }
 
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
                 mailSender.send(message);
-                logger.info("Authentication email delivered: subject={}, recipientMasked={}",
+                logger.info("Authentication email accepted by SMTP server: subject={}, recipientMasked={}",
                         subject, maskRecipient(recipient));
                 return;
             } catch (MailException ex) {
@@ -44,13 +66,14 @@ public class EmailDeliveryService {
                 if (attempt == MAX_ATTEMPTS) {
                     logger.error("Authentication email delivery exhausted retries: subject={}, recipientMasked={}",
                             subject, maskRecipient(recipient), ex);
-                    return;
+                    throw ex;
                 }
                 try {
                     Thread.sleep(250L * (1L << (attempt - 1)));
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
-                    return;
+                    throw new MailSendException(
+                            "Authentication email delivery retry was interrupted", interrupted);
                 }
             }
         }

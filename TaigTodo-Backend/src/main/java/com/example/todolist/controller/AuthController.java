@@ -12,9 +12,14 @@ import com.example.todolist.dto.RegisterRequest;
 import com.example.todolist.model.UserAccount;
 import com.example.todolist.service.AuthEmailWorkflowService;
 import com.example.todolist.service.AuthService;
+import com.example.todolist.service.CaptchaVerificationService;
+import com.example.todolist.config.FrontendOriginResolver;
+import com.example.todolist.dto.AccountRecoveryRequest;
+import com.example.todolist.dto.CaptchaChallengeResponse;
 import com.example.todolist.service.LoginAttemptService;
 import com.example.todolist.service.TrustedBrowserService;
 import com.example.todolist.security.JwtTokenProvider;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.slf4j.Logger;
@@ -26,6 +31,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -42,6 +48,8 @@ public class AuthController {
     private final AuthEmailWorkflowService emailWorkflow;
     private final TrustedBrowserService trustedBrowserService;
     private final JwtTokenProvider jwtTokenProvider;
+    private final CaptchaVerificationService captchaVerificationService;
+    private final FrontendOriginResolver frontendOriginResolver;
 
     public AuthController(
         AuthService authService,
@@ -49,23 +57,48 @@ public class AuthController {
         LoginAttemptService loginAttemptService,
         AuthEmailWorkflowService emailWorkflow,
         TrustedBrowserService trustedBrowserService,
-        JwtTokenProvider jwtTokenProvider) {
+        JwtTokenProvider jwtTokenProvider,
+        CaptchaVerificationService captchaVerificationService,
+        FrontendOriginResolver frontendOriginResolver) {
         this.authService = authService;
         this.authenticationManager = authenticationManager;
         this.loginAttemptService = loginAttemptService;
         this.emailWorkflow = emailWorkflow;
         this.trustedBrowserService = trustedBrowserService;
         this.jwtTokenProvider = jwtTokenProvider;
+        this.captchaVerificationService = captchaVerificationService;
+        this.frontendOriginResolver = frontendOriginResolver;
+    }
+
+    @GetMapping("/captcha")
+    public ResponseEntity<ApiResponse<CaptchaChallengeResponse>> captchaChallenge() {
+        CaptchaVerificationService.CaptchaChallenge challenge =
+                captchaVerificationService.createChallenge();
+        CaptchaChallengeResponse response =
+                new CaptchaChallengeResponse(
+                        challenge.challengeId(),
+                        challenge.question(),
+                        challenge.expiresAt());
+        return ResponseEntity.ok(ApiResponse.success(response, "CAPTCHA challenge"));
     }
 
     @PostMapping("/register")
-    public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<ApiResponse<AuthResponse>> register(
+            @Valid @RequestBody RegisterRequest request,
+            HttpServletRequest servletRequest) {
+        try {
+            captchaVerificationService.verify(request.getCaptchaToken());
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(
+                    400, ex.getMessage(), null, java.time.Instant.now().toString()));
+        }
+        String frontendOrigin = frontendOriginResolver.resolve(servletRequest);
         logger.info("Registration attempt for user: {} email: {}", request.getUsername(), request.getEmailAddress());
         UserAccount user = authService.register(request);
         AuthResponse response = new AuthResponse(
                 user.getUsername(), user.getTenantId(), null, false, false, true, null);
         try {
-            emailWorkflow.sendVerification(user);
+            emailWorkflow.sendVerification(user, frontendOrigin);
         } catch (MailException ex) {
             logger.error("Unable to send registration verification email for user: {}", user.getUsername(), ex);
             return ResponseEntity.status(503).body(ApiResponse.error(
@@ -83,6 +116,12 @@ public class AuthController {
     public ResponseEntity<ApiResponse<AuthResponse>> login(
             @Valid @RequestBody LoginRequest request,
             @CookieValue(name = TrustedBrowserService.COOKIE_NAME, required = false) String trustedBrowserToken) {
+        try {
+            captchaVerificationService.verify(request.getCaptchaToken());
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(
+                    400, ex.getMessage(), null, java.time.Instant.now().toString()));
+        }
         logger.info("Login attempt for principal: {}", request.getUsername());
 
         if (loginAttemptService.isBlocked(request.getUsername())) {
@@ -163,9 +202,11 @@ public class AuthController {
 
     @PostMapping("/register/resend-verification")
     public ResponseEntity<ApiResponse<Object>> resendVerification(
-            @Valid @RequestBody ResendVerificationRequest request) {
+            @Valid @RequestBody ResendVerificationRequest request,
+            HttpServletRequest servletRequest) {
+        String frontendOrigin = frontendOriginResolver.resolve(servletRequest);
         try {
-            emailWorkflow.resendVerification(request.usernameOrEmail(), request.tenantId());
+            emailWorkflow.resendVerification(request.usernameOrEmail(), request.tenantId(), frontendOrigin);
             return ResponseEntity.ok(ApiResponse.success(null, "If the account needs verification, an email will be sent"));
         } catch (MailException ex) {
             logger.error("Unable to send a verification email", ex);
@@ -179,9 +220,18 @@ public class AuthController {
     }
 
     @PostMapping("/password/forgot")
-    public ResponseEntity<ApiResponse<Object>> requestPasswordReset(@Valid @RequestBody AuthEmailRequest request) {
+    public ResponseEntity<ApiResponse<Object>> requestPasswordReset(
+            @Valid @RequestBody AuthEmailRequest request,
+            HttpServletRequest servletRequest) {
         try {
-            emailWorkflow.requestPasswordReset(request.emailAddress(), request.tenantId());
+            captchaVerificationService.verify(request.captchaToken());
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(
+                    400, ex.getMessage(), null, java.time.Instant.now().toString()));
+        }
+        String frontendOrigin = frontendOriginResolver.resolve(servletRequest);
+        try {
+            emailWorkflow.requestPasswordReset(request.emailAddress(), request.tenantId(), frontendOrigin);
             return ResponseEntity.ok(ApiResponse.success(
                     null, "If an active account matches those details, password reset instructions will be sent"));
         } catch (MailException ex) {
@@ -197,9 +247,37 @@ public class AuthController {
         try {
             emailWorkflow.resetPassword(request.token(), request.password());
             return ResponseEntity.ok(ApiResponse.success(null, "Password updated. You can now sign in."));
+        } catch (MailException ex) {
+            logger.error("Password was updated, but the security notification email could not be sent", ex);
+            return ResponseEntity.status(503).body(ApiResponse.error(
+                    503, "Password updated, but the security email could not be sent. You can sign in with the new password.",
+                    null, java.time.Instant.now().toString()));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(ApiResponse.error(
                     400, ex.getMessage(), null, java.time.Instant.now().toString()));
+        }
+    }
+
+    @PostMapping("/account/recovery/request")
+    public ResponseEntity<ApiResponse<Object>> requestAccountRecovery(
+            @Valid @RequestBody AccountRecoveryRequest request,
+            HttpServletRequest servletRequest) {
+        try {
+            captchaVerificationService.verify(request.captchaToken());
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(
+                    400, ex.getMessage(), null, java.time.Instant.now().toString()));
+        }
+        String frontendOrigin = frontendOriginResolver.resolve(servletRequest);
+        try {
+            emailWorkflow.requestAccountRecovery(request.emailAddress(), frontendOrigin);
+            return ResponseEntity.ok(ApiResponse.success(
+                    null, "If an account matches, account details and recovery instructions will be sent"));
+        } catch (MailException ex) {
+            logger.error("Unable to send an account recovery email", ex);
+            return ResponseEntity.status(503).body(ApiResponse.error(
+                    503, "Unable to send account recovery instructions right now. Please try again later.",
+                    null, java.time.Instant.now().toString()));
         }
     }
 }

@@ -18,6 +18,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.util.HexFormat;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -41,7 +46,7 @@ class AuthEmailWorkflowServiceTest {
     void setUp() {
         workflow = new AuthEmailWorkflowService(
                 tokenRepository, tokenConsumer, userRepository, emailDeliveryService, passwordEncoder,
-                jwtTokenProvider, "http://localhost:4200", "no-reply@example.com");
+                jwtTokenProvider);
     }
 
     @Test
@@ -60,7 +65,8 @@ class AuthEmailWorkflowServiceTest {
         ArgumentCaptor<AuthToken> challengeCaptor = ArgumentCaptor.forClass(AuthToken.class);
         verify(tokenRepository).save(challengeCaptor.capture());
         ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
-        verify(emailDeliveryService).send(eq(user.getEmailAddress()), eq("Your TaigTodo sign-in code"), bodyCaptor.capture());
+        verify(emailDeliveryService).sendHtml(
+                eq(user.getEmailAddress()), eq("Your TaigTodo sign-in code"), bodyCaptor.capture(), any());
 
         AuthToken challenge = challengeCaptor.getValue();
         String code = extract(bodyCaptor.getValue(), "(?s)is (\\d{6})\\.");
@@ -91,12 +97,13 @@ class AuthEmailWorkflowServiceTest {
                 user.getUsername(), user.getTenantId(), AuthTokenType.EMAIL_VERIFICATION)).thenReturn(Optional.empty());
         when(tokenRepository.save(any(AuthToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        workflow.sendVerification(user);
+        workflow.sendVerification(user, "http://localhost:4200");
 
         ArgumentCaptor<AuthToken> tokenCaptor = ArgumentCaptor.forClass(AuthToken.class);
         verify(tokenRepository).save(tokenCaptor.capture());
         ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
-        verify(emailDeliveryService).send(eq(user.getEmailAddress()), eq("Confirm your TaigTodo email"), bodyCaptor.capture());
+        verify(emailDeliveryService).sendHtml(
+                eq(user.getEmailAddress()), eq("Confirm your TaigTodo email"), bodyCaptor.capture(), any());
 
         AuthToken token = tokenCaptor.getValue();
         String link = bodyCaptor.getValue().lines()
@@ -116,6 +123,85 @@ class AuthEmailWorkflowServiceTest {
         verify(tokenConsumer).consume(eq(AuthTokenType.EMAIL_VERIFICATION), any(), any());
     }
 
+    @Test
+    void accountRecoveryEmailsAccountDetailsAndAllowsPasswordResetFromDynamicLink() throws NoSuchAlgorithmException {
+        UserAccount user = activeUser();
+        when(userRepository.findByUsernameOrEmailAddress(user.getEmailAddress(), user.getEmailAddress()))
+                .thenReturn(Optional.of(user));
+        when(tokenRepository.findFirstByUsernameAndTenantIdAndTypeOrderByCreatedAtDesc(
+                user.getUsername(), user.getTenantId(), AuthTokenType.PASSWORD_RESET))
+                .thenReturn(Optional.empty());
+        when(tokenRepository.save(any(AuthToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        workflow.requestAccountRecovery(user.getEmailAddress(), "https://app.example.test");
+
+        ArgumentCaptor<AuthToken> tokenCaptor = ArgumentCaptor.forClass(AuthToken.class);
+        verify(tokenRepository).save(tokenCaptor.capture());
+        AuthToken resetToken = tokenCaptor.getValue();
+        assertEquals(AuthTokenType.PASSWORD_RESET, resetToken.getType());
+        ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailDeliveryService).sendHtml(
+                eq(user.getEmailAddress()),
+                eq("Your TaigTodo account details and recovery link"),
+                bodyCaptor.capture(),
+                any());
+        String emailBody = bodyCaptor.getValue();
+        String rawToken = extract(emailBody, "https://app\\.example\\.test/reset-password\\?token=([^\\s]+)");
+        assertTrue(emailBody.contains("Username: " + user.getUsername()));
+        assertTrue(emailBody.contains("Workspace ID: " + user.getTenantId()));
+        assertNotEquals(rawToken, resetToken.getTokenHash());
+
+        when(tokenConsumer.consume(
+                eq(AuthTokenType.PASSWORD_RESET),
+                eq(sha256(rawToken)),
+                any())).thenReturn(Optional.of(resetToken));
+        when(userRepository.findByUsernameAndTenantId(user.getUsername(), user.getTenantId()))
+                .thenReturn(Optional.of(user));
+
+        workflow.resetPassword(rawToken, "NewPass1!");
+
+        assertTrue(passwordEncoder.matches("NewPass1!", user.getPassword()));
+        verify(emailDeliveryService, times(2)).sendHtml(any(), any(), any(), any());
+    }
+
+    @Test
+    void accountRecoveryForUnknownEmailSendsRegistrationInvitationAndCooldownMarker() {
+        String email = "new-member@example.com";
+        when(userRepository.findByUsernameOrEmailAddress(email, email)).thenReturn(Optional.empty());
+        when(tokenRepository.findFirstByEmailAddressAndTypeOrderByCreatedAtDesc(
+                email, AuthTokenType.ACCOUNT_RECOVERY)).thenReturn(Optional.empty());
+
+        workflow.requestAccountRecovery(email, "https://app.example.test");
+
+        ArgumentCaptor<AuthToken> markerCaptor = ArgumentCaptor.forClass(AuthToken.class);
+        verify(tokenRepository).save(markerCaptor.capture());
+        assertEquals(email, markerCaptor.getValue().getEmailAddress());
+        assertEquals(AuthTokenType.ACCOUNT_RECOVERY, markerCaptor.getValue().getType());
+        assertTrue(markerCaptor.getValue().getExpiresAt().isAfter(Instant.now()));
+
+        ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailDeliveryService).sendHtml(
+                eq(email), eq("Create your TaigTodo account"), bodyCaptor.capture(), any());
+        assertTrue(bodyCaptor.getValue().contains("We could not find a TaigTodo account"));
+        assertTrue(bodyCaptor.getValue().contains("https://app.example.test/register"));
+        verify(userRepository, never()).save(any(UserAccount.class));
+    }
+
+    @Test
+    void accountRecoveryForUnknownEmailHonorsInvitationCooldown() {
+        String email = "new-member@example.com";
+        AuthToken previousNotice = new AuthToken();
+        previousNotice.setCreatedAt(Instant.now());
+        when(userRepository.findByUsernameOrEmailAddress(email, email)).thenReturn(Optional.empty());
+        when(tokenRepository.findFirstByEmailAddressAndTypeOrderByCreatedAtDesc(
+                email, AuthTokenType.ACCOUNT_RECOVERY)).thenReturn(Optional.of(previousNotice));
+
+        workflow.requestAccountRecovery(email, "https://app.example.test");
+
+        verify(emailDeliveryService, never()).sendHtml(any(), any(), any(), any());
+        verify(tokenRepository, never()).save(any(AuthToken.class));
+    }
+
     private UserAccount activeUser() {
         UserAccount user = new UserAccount("member", "encoded-password", "workspace", "member@example.com");
         user.setName("Workspace Member");
@@ -128,5 +214,10 @@ class AuthEmailWorkflowServiceTest {
         Matcher matcher = Pattern.compile(regex).matcher(value);
         assertTrue(matcher.find());
         return matcher.group(1);
+    }
+
+    private String sha256(String value) throws NoSuchAlgorithmException {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(value.getBytes(StandardCharsets.UTF_8)));
     }
 }

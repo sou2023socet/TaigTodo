@@ -3,6 +3,7 @@ package com.example.todolist.controller;
 import com.example.todolist.dto.AuthResponse;
 import com.example.todolist.dto.LoginCodeRequest;
 import com.example.todolist.dto.LoginRequest;
+import com.example.todolist.config.FrontendOriginResolver;
 import com.example.todolist.model.AccountStatus;
 import com.example.todolist.model.UserAccount;
 import com.example.todolist.security.JwtTokenProvider;
@@ -10,6 +11,7 @@ import com.example.todolist.service.AuthEmailWorkflowService;
 import com.example.todolist.service.AuthService;
 import com.example.todolist.service.LoginAttemptService;
 import com.example.todolist.service.TrustedBrowserService;
+import com.example.todolist.service.CaptchaVerificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,6 +35,8 @@ class AuthControllerTest {
     @Mock private AuthEmailWorkflowService emailWorkflow;
     @Mock private TrustedBrowserService trustedBrowserService;
     @Mock private JwtTokenProvider jwtTokenProvider;
+    @Mock private CaptchaVerificationService captchaVerificationService;
+    @Mock private FrontendOriginResolver frontendOriginResolver;
 
     private AuthController controller;
 
@@ -40,7 +44,8 @@ class AuthControllerTest {
     void setUp() {
         controller = new AuthController(
                 authService, authenticationManager, loginAttemptService,
-                emailWorkflow, trustedBrowserService, jwtTokenProvider);
+                emailWorkflow, trustedBrowserService, jwtTokenProvider, captchaVerificationService,
+                frontendOriginResolver);
     }
 
     @Test
@@ -85,6 +90,21 @@ class AuthControllerTest {
         assertEquals(200, response.getStatusCode().value());
         assertNull(response.getHeaders().getFirst(HttpHeaders.SET_COOKIE));
         verifyNoInteractions(trustedBrowserService);
+    }
+
+    @Test
+    void captchaChallengeEndpointReturnsQuestionAndExpiry() {
+        var expiresAt = java.time.Instant.parse("2026-12-25T00:00:00Z");
+        when(captchaVerificationService.createChallenge()).thenReturn(
+                new CaptchaVerificationService.CaptchaChallenge(
+                        "challenge-id", "3 + 4", expiresAt));
+
+        var response = controller.captchaChallenge();
+
+        assertEquals(200, response.getStatusCode().value());
+        assertEquals("challenge-id", response.getBody().getData().challengeId());
+        assertEquals("3 + 4", response.getBody().getData().question());
+        assertEquals(expiresAt, response.getBody().getData().expiresAt());
     }
 
     private UserAccount activeUser() {

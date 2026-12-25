@@ -10,6 +10,7 @@ import com.example.todolist.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -57,6 +58,14 @@ public class AuthService {
     public UserAccount findByUsernameOrEmail(String usernameOrEmail) {
         return userRepository.findByUsernameOrEmailAddress(usernameOrEmail, usernameOrEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
+    }
+
+    public Optional<UserAccount> findByEmailAddress(String emailAddress) {
+        if (emailAddress == null || emailAddress.isBlank()) return Optional.empty();
+        String normalizedEmail = emailAddress.trim().toLowerCase();
+        return userRepository.findByUsernameOrEmailAddress(normalizedEmail, normalizedEmail)
+                .filter(user -> user.getEmailAddress() != null
+                        && user.getEmailAddress().equalsIgnoreCase(normalizedEmail));
     }
 
     public UserAccount findByUsernameOrEmailAndTenantId(String usernameOrEmail, String tenantId) {
@@ -119,6 +128,24 @@ public class AuthService {
     }
 
     public UserAccount saveMember(UserAccount member) {
+        return userRepository.save(member);
+    }
+
+    public UserAccount changeOwnPassword(
+            String username, String tenantId, String currentPassword, String newPassword) {
+        UserAccount member = userRepository.findByUsernameAndTenantId(username, tenantId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found for workspace"));
+        if (member.getPassword() == null || !passwordEncoder.matches(currentPassword, member.getPassword())) {
+            throw new IllegalArgumentException("Current password is incorrect");
+        }
+        if (!isStrongPassword(newPassword)) {
+            throw new IllegalArgumentException(
+                    "Password must include uppercase, lowercase, a number, and a special character");
+        }
+        if (passwordEncoder.matches(newPassword, member.getPassword())) {
+            throw new IllegalArgumentException("Choose a password you have not used before");
+        }
+        member.setPassword(passwordEncoder.encode(newPassword));
         return userRepository.save(member);
     }
 
@@ -185,5 +212,10 @@ public class AuthService {
     public boolean hasPermission(UserAccount member, Permission permission) {
         return member.getAccountStatus() == AccountStatus.ACTIVE
                 && workspaceRoleService.effectivePermissions(member).contains(permission);
+    }
+
+    private boolean isStrongPassword(String password) {
+        return password != null && password.length() >= 8 && password.length() <= 128
+                && password.matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).+$");
     }
 }

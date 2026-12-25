@@ -2,6 +2,7 @@ package com.example.todolist.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public class RegisterRequest {
@@ -12,6 +13,8 @@ public class RegisterRequest {
 
     @NotBlank(message = "Password is required")
     @Size(min = 8, max = 128, message = "Password must be between 8 and 128 characters")
+    @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).+$",
+            message = "Password must include uppercase, lowercase, a number, and a special character")
     private String password;
 
     @NotBlank(message = "Tenant ID is required")
@@ -24,6 +27,7 @@ public class RegisterRequest {
 
     @NotBlank(message = "Name is required")
     private String name;
+    private String captchaToken;
     
     public String getUsername() {
         return username;
@@ -63,5 +67,13 @@ public class RegisterRequest {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getCaptchaToken() {
+        return captchaToken;
+    }
+
+    public void setCaptchaToken(String captchaToken) {
+        this.captchaToken = captchaToken;
     }
 }

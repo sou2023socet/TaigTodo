@@ -14,6 +14,7 @@ public class LoginRequest {
     private String password;
 
     private String tenantId;
+    private String captchaToken;
 
     public String getUsername() {
         return username;
@@ -37,6 +38,14 @@ public class LoginRequest {
 
     public void setTenantId(String tenantId) {
         this.tenantId = tenantId;
+    }
+
+    public String getCaptchaToken() {
+        return captchaToken;
+    }
+
+    public void setCaptchaToken(String captchaToken) {
+        this.captchaToken = captchaToken;
     }
 
 }

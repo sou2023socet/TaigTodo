@@ -4,6 +4,7 @@ import com.example.todolist.dto.TeamSettingsResponse;
 import com.example.todolist.dto.MemberProfileRequest;
 import com.example.todolist.dto.WorkflowStatusRequest;
 import com.example.todolist.dto.WorkspaceRoleRequest;
+import com.example.todolist.config.FrontendOriginResolver;
 import com.example.todolist.model.Permission;
 import com.example.todolist.model.UserAccount;
 import com.example.todolist.model.WorkflowStatus;
@@ -36,6 +37,7 @@ class PermissionManagementControllerTest {
     @Mock private WorkspaceRoleService roleService;
     @Mock private AvatarStorageService avatarStorage;
     @Mock private AuthEmailWorkflowService emailWorkflow;
+    @Mock private FrontendOriginResolver frontendOriginResolver;
     @Mock private ProjectAccessService projectAccessService;
     @Mock private TodoService todoService;
     @Mock private WorkflowStatusService statusService;
@@ -56,7 +58,8 @@ class PermissionManagementControllerTest {
     @Test
     void teamSettingsReportsRoleAndStatusManagementFromEffectivePermissions() {
         TeamController controller = new TeamController(
-                authService, roleService, avatarStorage, emailWorkflow, projectAccessService, todoService);
+                authService, roleService, avatarStorage, emailWorkflow, frontendOriginResolver,
+                projectAccessService, todoService);
         when(authService.findByUsernameOrEmailAndTenantId(actor.getUsername(), "tenant-a")).thenReturn(actor);
         WorkspaceRole role = new WorkspaceRole();
         role.setTenantId("tenant-a");
@@ -81,7 +84,8 @@ class PermissionManagementControllerTest {
     @Test
     void roleDefinitionsCanBeManagedByTheManageRolesPermissionWithoutManageTeam() {
         TeamController controller = new TeamController(
-                authService, roleService, avatarStorage, emailWorkflow, projectAccessService, todoService);
+                authService, roleService, avatarStorage, emailWorkflow, frontendOriginResolver,
+                projectAccessService, todoService);
         when(authService.findByUsernameOrEmailAndTenantId(actor.getUsername(), "tenant-a")).thenReturn(actor);
         when(authService.hasPermission(actor.getUsername(), "tenant-a", Permission.MANAGE_ROLES)).thenReturn(true);
         WorkspaceRole created = new WorkspaceRole();
@@ -110,7 +114,8 @@ class PermissionManagementControllerTest {
         ownerRole.setName("OWNER");
         ownerRole.setPermissions(Set.of(Permission.values()));
         TeamController controller = new TeamController(
-                authService, roleService, avatarStorage, emailWorkflow, projectAccessService, todoService);
+                authService, roleService, avatarStorage, emailWorkflow, frontendOriginResolver,
+                projectAccessService, todoService);
         when(authService.findByUsernameOrEmailAndTenantId("manager", "tenant-a")).thenReturn(actor);
         when(authService.findByUsernameOrEmailAndTenantId("owner", "tenant-a")).thenReturn(owner);
         when(authService.hasPermission("manager", "tenant-a", Permission.MANAGE_TEAM)).thenReturn(true);
@@ -124,7 +129,8 @@ class PermissionManagementControllerTest {
         var response = controller.updateMemberProfile(
                 "owner",
                 new MemberProfileRequest("new-owner", "Owner", "owner@example.com", "temporary-password"),
-                authentication);
+                authentication,
+                null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody().getData().username()).isEqualTo("new-owner");

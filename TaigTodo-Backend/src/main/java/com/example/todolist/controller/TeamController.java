@@ -11,6 +11,7 @@ import com.example.todolist.dto.RoleRequest;
 import com.example.todolist.dto.TeamSettingsResponse;
 import com.example.todolist.dto.WorkspaceRoleRequest;
 import com.example.todolist.dto.WorkspaceRoleResponse;
+import com.example.todolist.config.FrontendOriginResolver;
 import com.example.todolist.model.AccountStatus;
 import com.example.todolist.model.Permission;
 import com.example.todolist.model.UserAccount;
@@ -23,6 +24,7 @@ import com.example.todolist.service.ProjectAccessService;
 import com.example.todolist.service.TodoService;
 import com.example.todolist.service.WorkspaceRoleService;
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mail.MailException;
@@ -43,17 +45,20 @@ public class TeamController {
     private final WorkspaceRoleService roleService;
     private final AvatarStorageService avatarStorage;
     private final AuthEmailWorkflowService emailWorkflow;
+    private final FrontendOriginResolver frontendOriginResolver;
     private final ProjectAccessService projectAccessService;
     private final TodoService todoService;
 
     public TeamController(
             AuthService authService, WorkspaceRoleService roleService,
             AvatarStorageService avatarStorage, AuthEmailWorkflowService emailWorkflow,
+            FrontendOriginResolver frontendOriginResolver,
             ProjectAccessService projectAccessService, TodoService todoService) {
         this.authService = authService;
         this.roleService = roleService;
         this.avatarStorage = avatarStorage;
         this.emailWorkflow = emailWorkflow;
+        this.frontendOriginResolver = frontendOriginResolver;
         this.projectAccessService = projectAccessService;
         this.todoService = todoService;
     }
@@ -224,7 +229,8 @@ public class TeamController {
     public ResponseEntity<ApiResponse<MemberResponse>> updateMemberProfile(
             @PathVariable String username,
             @Valid @RequestBody MemberProfileRequest request,
-            Authentication authentication) {
+            Authentication authentication,
+            HttpServletRequest servletRequest) {
         String tenantId = tenantId(authentication);
         UserAccount actor = currentUser(authentication, tenantId);
         if (!canManageTeam(actor)) return forbidden("You do not have permission to edit team profiles");
@@ -238,6 +244,8 @@ public class TeamController {
         try {
             String previousUsername = existing.getUsername();
             String previousEmailAddress = existing.getEmailAddress();
+            String frontendOrigin = previousEmailAddress.equalsIgnoreCase(request.emailAddress())
+                    ? null : frontendOriginResolver.resolve(servletRequest);
             String newUsername = request.username().trim();
             Set<String> assignedProjects = previousUsername.equals(newUsername)
                     ? null : projectAccessService.getAssignedProjectNames(tenantId, previousUsername);
@@ -250,7 +258,7 @@ public class TeamController {
             }
             if (!previousEmailAddress.equalsIgnoreCase(updated.getEmailAddress())) {
                 try {
-                    emailWorkflow.sendVerification(updated);
+                    emailWorkflow.sendVerification(updated, frontendOrigin);
                 } catch (MailException ex) {
                     logger.error("Unable to send email verification after team member email change", ex);
                     return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(ApiResponse.error(

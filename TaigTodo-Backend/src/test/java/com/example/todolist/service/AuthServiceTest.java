@@ -77,6 +77,34 @@ class AuthServiceTest {
         verify(userRepository, never()).save(any(UserAccount.class));
     }
 
+    @Test
+    void changesOwnPasswordOnlyAfterVerifyingCurrentPassword() {
+        UserAccount member = member();
+        when(userRepository.findByUsernameAndTenantId("owner", "tenant"))
+                .thenReturn(Optional.of(member));
+        when(passwordEncoder.matches("CurrentPass1!", "old-hash")).thenReturn(true);
+        when(passwordEncoder.matches("NewPass1!", "old-hash")).thenReturn(false);
+        when(passwordEncoder.encode("NewPass1!")).thenReturn("new-hash");
+        when(userRepository.save(any(UserAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserAccount updated = authService.changeOwnPassword(
+                "owner", "tenant", "CurrentPass1!", "NewPass1!");
+
+        assertEquals("new-hash", updated.getPassword());
+        verify(passwordEncoder).encode("NewPass1!");
+    }
+
+    @Test
+    void rejectsPasswordChangeWhenCurrentPasswordDoesNotMatch() {
+        when(userRepository.findByUsernameAndTenantId("owner", "tenant"))
+                .thenReturn(Optional.of(member()));
+        when(passwordEncoder.matches("wrong", "old-hash")).thenReturn(false);
+
+        assertThrows(IllegalArgumentException.class, () ->
+                authService.changeOwnPassword("owner", "tenant", "wrong", "NewPass1!"));
+        verify(userRepository, never()).save(any(UserAccount.class));
+    }
+
     private UserAccount member() {
         return new UserAccount("owner", "old-hash", "tenant", "owner@example.com");
     }
