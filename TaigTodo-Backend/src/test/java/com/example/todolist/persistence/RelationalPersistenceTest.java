@@ -14,6 +14,7 @@ import com.example.todolist.repository.TodoSearchRepository;
 import com.example.todolist.repository.TodoSectionNameRepository;
 import com.example.todolist.repository.UserRepository;
 import com.example.todolist.repository.WorkspaceRoleRepository;
+import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,11 +36,19 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "spring.datasource.driver-class-name=org.h2.Driver",
+        "spring.datasource.hikari.maximum-pool-size=4",
+        "spring.datasource.hikari.minimum-idle=1",
+        "spring.datasource.hikari.idle-timeout=30000",
+        "spring.datasource.hikari.max-lifetime=60000",
+        "spring.datasource.hikari.keepalive-time=30000",
         "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.flyway.enabled=false"
 })
 class RelationalPersistenceTest {
+    @Autowired
+    private HikariDataSource dataSource;
+
     @Autowired
     private TodoRepository todoRepository;
 
@@ -60,6 +69,14 @@ class RelationalPersistenceTest {
 
     @Autowired
     private WorkspaceRoleRepository workspaceRoleRepository;
+
+    @Test
+    void hikariSettingsAreAppliedToTheRelationalDataSource() {
+        assertThat(dataSource.getMaximumPoolSize()).isEqualTo(4);
+        assertThat(dataSource.getMinimumIdle()).isEqualTo(1);
+        assertThat(dataSource.getMaxLifetime()).isEqualTo(60_000);
+        assertThat(dataSource.getKeepaliveTime()).isEqualTo(30_000);
+    }
 
     @Test
     void generatedLoginChallengeIdCanBeLoadedAfterJpaSave() {

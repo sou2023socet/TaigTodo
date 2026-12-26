@@ -25,15 +25,15 @@ public final class AuthEmailTemplate {
 
         String action = "";
         if (actionLabel != null && actionUrl != null) {
-            action = "<tr><td style=\"padding:24px 0 12px;\"><a href=\""
+            action = "<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\"><tr><td style=\"padding:24px 0 12px;\"><table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\"><tr><td align=\"center\" bgcolor=\"#545ee8\" style=\"border-radius:10px;mso-padding-alt:13px 22px;\"><a href=\""
                     + escape(actionUrl)
                     + "\" style=\"display:inline-block;padding:13px 22px;color:#ffffff;background:#545ee8;border-radius:10px;text-decoration:none;font-size:14px;font-weight:700;\">"
                     + escape(actionLabel)
-                    + "</a><p style=\"margin:16px 0 0;color:#64748b;font-size:12px;line-height:1.6;\">If the button does not work, copy this link into your browser:<br><a href=\""
+                    + "</a></td></tr></table><p style=\"margin:16px 0 0;color:#64748b;font-size:12px;line-height:1.6;\">If the button does not work, copy this link into your browser:<br><a href=\""
                     + escape(actionUrl)
-                    + "\" style=\"color:#545ee8;word-break:break-all;\">"
+                    + "\" style=\"display:block;max-width:100%;color:#545ee8;word-break:break-all;overflow-wrap:anywhere;\">"
                     + escape(actionUrl)
-                    + "</a></p></td></tr>";
+                    + "</a></p></td></tr></table>";
         }
 
         return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"
